@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("chart-br")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+45f7f9b11cc32d6823131d9067f8e621e577c00b")]
 [assembly: System.Reflection.AssemblyProductAttribute("chart-br")]
 [assembly: System.Reflection.AssemblyTitleAttribute("chart-br")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

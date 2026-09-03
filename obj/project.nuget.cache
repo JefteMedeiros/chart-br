@@ -1,11 +1,12 @@
 {
   "version": 2,
-  "dgSpecHash": "eCLNhK5m63w=",
+  "dgSpecHash": "tfegORV3zJE=",
   "success": true,
   "projectFilePath": "/Users/jefte/Desktop/chart-br/chart-br.csproj",
   "expectedPackageFiles": [
     "/Users/jefte/.nuget/packages/microsoft.aspnetcore.openapi/10.0.7/microsoft.aspnetcore.openapi.10.0.7.nupkg.sha512",
-    "/Users/jefte/.nuget/packages/microsoft.openapi/2.0.0/microsoft.openapi.2.0.0.nupkg.sha512"
+    "/Users/jefte/.nuget/packages/microsoft.openapi/2.0.0/microsoft.openapi.2.0.0.nupkg.sha512",
+    "/Users/jefte/.nuget/packages/scalar.aspnetcore/2.17.2/scalar.aspnetcore.2.17.2.nupkg.sha512"
   ],
   "logs": [
     {
