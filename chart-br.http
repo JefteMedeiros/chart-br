@@ -1,0 +1,6 @@
+@chart_br_HostAddress = http://localhost:5118
+
+GET {{chart_br_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
