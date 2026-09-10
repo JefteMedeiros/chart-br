@@ -1,3 +1,4 @@
+using chart_br.Integrations;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -5,6 +6,11 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+
+builder.Services.AddOptions<AiswebOptions>()
+    .Bind(builder.Configuration.GetSection(key: nameof(AiswebOptions)))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
 
 var app = builder.Build();
 
@@ -17,28 +23,23 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
+HttpClient client = new HttpClient();
 
-app.MapGet("/weatherforecast", () =>
+app.MapGet("/charts", async (string icaoCode) =>
 {
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast");
+    var chart = "";
+
+    HttpResponseMessage response = await client.GetAsync(
+        "https://aisweb.decea.gov.br/api/?apiKey=1987630561&apiPass=fe852d37-1df7-11ef-8b18-0050569ac2e1&area=cartas&icaoCode=" + icaoCode);
+
+    if (response.IsSuccessStatusCode)
+    {
+        chart = await response.Content.ReadAsStringAsync();
+
+    }
+
+    return Results.Ok(new { content = chart });
+});
 
 app.Run();
 
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}

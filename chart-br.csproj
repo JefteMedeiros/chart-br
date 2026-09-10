@@ -1,10 +1,11 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>chart_br</RootNamespace>
+    <UserSecretsId>1b4c8284-e7b0-4cc2-9b7d-0a6005863d01</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
