@@ -1,4 +1,6 @@
 using chart_br.Integrations;
+using chart_br.Services;
+using chart_br.Utils;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -12,6 +14,9 @@ builder.Services.AddOptions<AiswebOptions>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
+builder.Services.AddScoped<IChartService, ChartService>();
+builder.Services.AddHttpClient<AiswebClient>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -23,22 +28,10 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-HttpClient client = new HttpClient();
-
-app.MapGet("/charts", async (string icaoCode) =>
+app.MapGet("/charts", async (string icaoCode, IChartService chartService) =>
 {
-    var chart = "";
-
-    HttpResponseMessage response = await client.GetAsync(
-        "https://aisweb.decea.gov.br/api/?apiKey=1987630561&apiPass=fe852d37-1df7-11ef-8b18-0050569ac2e1&area=cartas&icaoCode=" + icaoCode);
-
-    if (response.IsSuccessStatusCode)
-    {
-        chart = await response.Content.ReadAsStringAsync();
-
-    }
-
-    return Results.Ok(new { content = chart });
+    var charts = await chartService.GetChartsAsync(icaoCode);
+    return Results.Ok(charts);
 });
 
 app.Run();

@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace chart_br.Integrations;
+namespace chart_br.Utils;
 
 public class AiswebOptions
 {
