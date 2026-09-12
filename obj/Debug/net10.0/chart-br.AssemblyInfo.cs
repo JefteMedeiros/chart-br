@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("chart-br")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+f66ebde74d028a826d628f56cacc3a4d3c972ab6")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+c289db9a68a331ebb2564eb83991a0995106e930")]
 [assembly: System.Reflection.AssemblyProductAttribute("chart-br")]
 [assembly: System.Reflection.AssemblyTitleAttribute("chart-br")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

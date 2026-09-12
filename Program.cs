@@ -28,10 +28,26 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.MapGet("/charts", async (string icaoCode, IChartService chartService) =>
+app.MapGet("/charts", async (string icaoCode, string especie, string[]? tipo, IChartService chartService) =>
 {
-    var charts = await chartService.GetChartsAsync(icaoCode);
-    return Results.Ok(charts);
+    if (!ChartTypes.TryGetAllowedTypes(especie, out var allowedTypes))
+        return Results.ValidationProblem(new Dictionary<string, string[]>
+        {
+            ["especie"] = ["Species must be IFR, VFR, or ROTA."]
+        });
+
+    if (tipo is { Length: > 0 } && tipo.Any(type => !allowedTypes.Contains(type)))
+        return Results.ValidationProblem(new Dictionary<string, string[]>
+        {
+            ["tipo"] = [$"Allowed types for {especie.ToUpperInvariant()}: {string.Join(", ", allowedTypes)}."]
+        });
+
+    var charts = await chartService.GetChartsAsync(icaoCode, especie, tipo);
+    var chartsByType = charts
+        .GroupBy(chart => chart.Type.ToUpperInvariant())
+        .ToDictionary(group => group.Key, group => group.ToList());
+
+    return Results.Ok(chartsByType);
 });
 
 app.Run();

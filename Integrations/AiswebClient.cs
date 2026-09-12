@@ -8,7 +8,7 @@ namespace chart_br.Integrations;
 
 public class AiswebClient(HttpClient httpClient, IOptions<AiswebOptions> options)
 {
-    public async Task<List<ChartDto>> GetChartsAsync(string icaoCode)
+    public async Task<List<ChartDto>> GetChartsAsync(string icaoCode, string especie, string? tipo = null)
     {
         var settings = options.Value;
         var requestUrl = QueryHelpers.AddQueryString(settings.BaseUrl,
@@ -16,8 +16,10 @@ public class AiswebClient(HttpClient httpClient, IOptions<AiswebOptions> options
             {
                 ["apiKey"] = settings.ApiKey,
                 ["apiPass"] = settings.ApiPass,
-                ["area"] = "cartas",
-                ["icaoCode"] = icaoCode
+                ["area"] = EndpointArea.Cartas,
+                ["icaoCode"] = icaoCode,
+                ["especie"] = especie.ToUpperInvariant(),
+                ["tipo"] = tipo?.ToUpperInvariant()
             });
 
         using var response = await httpClient.GetAsync(requestUrl);
