@@ -1,3 +1,4 @@
+using System.Threading.RateLimiting;
 using chart_br.Integrations;
 using chart_br.Utils;
 using Scalar.AspNetCore;
@@ -15,6 +16,18 @@ builder.Services.AddOptions<AiswebOptions>()
 
 builder.Services.AddHttpClient<AiswebClient>();
 
+builder.Services.AddRateLimiter(options =>
+{
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20,
+                Window = TimeSpan.FromSeconds(5)
+            }));
+});
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -25,6 +38,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseRateLimiter();
 
 app.MapGet("/charts", 
     async (string icaoCode, string especie, string? tipo, AiswebClient aiswebClient, HttpRequest request) =>
