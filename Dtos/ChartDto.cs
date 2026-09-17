@@ -19,3 +19,4 @@ public class ChartDto
     [JsonPropertyName("downloadurl")]
     public string DownloadUrl { get; set; } = string.Empty;
 }
+

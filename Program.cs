@@ -1,5 +1,4 @@
 using chart_br.Integrations;
-using chart_br.Services;
 using chart_br.Utils;
 using Scalar.AspNetCore;
 
@@ -14,7 +13,6 @@ builder.Services.AddOptions<AiswebOptions>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
-builder.Services.AddScoped<IChartService, ChartService>();
 builder.Services.AddHttpClient<AiswebClient>();
 
 var app = builder.Build();
@@ -28,7 +26,8 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.MapGet("/charts", async (string icaoCode, string especie, string[]? tipo, IChartService chartService) =>
+app.MapGet("/charts", 
+    async (string icaoCode, string especie, string? tipo, AiswebClient aiswebClient, HttpRequest request) =>
 {
     if (!ChartTypes.TryGetAllowedTypes(especie, out var allowedTypes))
         return Results.ValidationProblem(new Dictionary<string, string[]>
@@ -36,19 +35,20 @@ app.MapGet("/charts", async (string icaoCode, string especie, string[]? tipo, IC
             ["especie"] = ["Species must be IFR, VFR, or ROTA."]
         });
 
-    if (tipo is { Length: > 0 } && tipo.Any(type => !allowedTypes.Contains(type)))
+    if (tipo != null && !allowedTypes.Contains(tipo))
         return Results.ValidationProblem(new Dictionary<string, string[]>
         {
             ["tipo"] = [$"Allowed types for {especie.ToUpperInvariant()}: {string.Join(", ", allowedTypes)}."]
         });
 
-    var charts = await chartService.GetChartsAsync(icaoCode, especie, tipo);
-    var chartsByType = charts
-        .GroupBy(chart => chart.Type.ToUpperInvariant())
-        .ToDictionary(group => group.Key, group => group.ToList());
+    var chartResponse = await aiswebClient.GetChartsAsync(icaoCode, especie, tipo);
 
-    return Results.Ok(chartsByType);
+    if (!chartResponse.Success)
+    {
+        return Results.InternalServerError(chartResponse);
+    }
+    
+    return Results.Ok(chartResponse);
 });
 
 app.Run();
-
