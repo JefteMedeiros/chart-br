@@ -24,7 +24,7 @@ builder.Services.AddRateLimiter(options =>
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 20,
-                Window = TimeSpan.FromSeconds(5)
+                Window = TimeSpan.FromSeconds(1)
             }));
 });
 
