@@ -1,6 +1,9 @@
 using System.Threading.RateLimiting;
+using chart_br.Dtos;
 using chart_br.Integrations;
 using chart_br.Utils;
+using Microsoft.AspNetCore.Http.Timeouts;
+using Microsoft.Extensions.Options;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,7 +17,26 @@ builder.Services.AddOptions<AiswebOptions>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
-builder.Services.AddHttpClient<AiswebClient>();
+builder.Services.AddHttpClient<AiswebClient>((services, client) =>
+{
+    var options = services.GetRequiredService<IOptions<AiswebOptions>>().Value;
+    client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+});
+
+builder.Services.AddRequestTimeouts(options =>
+{
+    options.AddPolicy("Charts", new RequestTimeoutPolicy
+    {
+        Timeout = TimeSpan.FromSeconds(30),
+        TimeoutStatusCode = StatusCodes.Status504GatewayTimeout,
+        WriteTimeoutResponse = context => context.Response.WriteAsJsonAsync(
+            new StandardResponseDto<object>
+            {
+                Success = false,
+                Error = ApiErrorCodes.RequestTimeout
+            })
+    });
+});
 
 builder.Services.AddRateLimiter(options =>
 {
@@ -39,31 +61,53 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseRequestTimeouts();
+
 app.UseRateLimiter();
 
 app.MapGet("/charts", 
-    async (string icaoCode, string especie, string? tipo, AiswebClient aiswebClient, HttpRequest request) =>
+    async (string? icaoCode, string? especie, string? tipo, AiswebClient aiswebClient,
+        CancellationToken cancellationToken) =>
 {
-    if (!ChartTypes.TryGetAllowedTypes(especie, out var allowedTypes))
-        return Results.ValidationProblem(new Dictionary<string, string[]>
+    icaoCode = icaoCode?.Trim().ToUpperInvariant();
+    especie = especie?.Trim().ToUpperInvariant();
+    tipo = tipo?.Trim().ToUpperInvariant();
+
+    var errors = ChartParameters.Validate(icaoCode, especie, tipo);
+    if (errors.Count > 0)
+        return Results.BadRequest(new StandardResponseDto<object>
         {
-            ["especie"] = ["Species must be IFR, VFR, or ROTA."]
+            Success = false,
+            Error = string.Join(" ", errors)
         });
 
-    if (tipo != null && !allowedTypes.Contains(tipo))
-        return Results.ValidationProblem(new Dictionary<string, string[]>
-        {
-            ["tipo"] = [$"Allowed types for {especie.ToUpperInvariant()}: {string.Join(", ", allowedTypes)}."]
-        });
-
-    var chartResponse = await aiswebClient.GetChartsAsync(icaoCode, especie, tipo);
-
-    if (!chartResponse.Success)
+    try
     {
-        return Results.InternalServerError(chartResponse);
+        var chartResponse = await aiswebClient.GetChartsAsync(icaoCode!, especie!, tipo, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (!chartResponse.Success)
+            return Results.Json(chartResponse, statusCode:
+                chartResponse.Error == ChartErrorCodes.AiswebTimeout
+                    ? StatusCodes.Status504GatewayTimeout
+                    : StatusCodes.Status500InternalServerError);
+
+        return Results.Ok(chartResponse);
     }
-    
-    return Results.Ok(chartResponse);
-});
+    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+    {
+        // Let the timeout middleware handle expiration and preserve caller cancellation.
+        throw;
+    }
+    catch (Exception exception)
+    {
+        app.Logger.LogError(exception, "Unexpected error retrieving charts.");
+        return Results.InternalServerError(new StandardResponseDto<object>
+        {
+            Success = false,
+            Error = ChartErrorCodes.UnknownError
+        });
+    }
+}).WithRequestTimeout("Charts");
 
 app.Run();

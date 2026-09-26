@@ -83,7 +83,7 @@ public class AiswebClient(HttpClient httpClient, IOptions<AiswebOptions> options
             return new StandardResponseDto<ChartsByType>
             {
                 Success = false,
-                Error = ChartErrorCodes.RequestTimeout
+                Error = ChartErrorCodes.AiswebTimeout
             };
         }
         catch (Exception ex) when (

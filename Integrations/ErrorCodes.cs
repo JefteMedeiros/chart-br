@@ -16,10 +16,10 @@ public static class ChartErrorCodes
     public static string BadXmlStructure = "Estrutura do XML inválida";
     public const string EmptyResponse = "O AISWEB retornou uma resposta vazia";
     public const string CommunicationError = "Não foi possível comunicar com o AISWEB.";
-    public const string RequestTimeout = "O AISWEB demorou demais para responder.";
+    public const string AiswebTimeout = "O AISWEB demorou demais para responder.";
     public const string UnexpectedResponse = "Resposta inesperada do AISWEB.";
     public const string MissingCharts = "Resposta do AISWEB não contém as cartas de navegação.";
-    
+
     public static IReadOnlyDictionary<string, AiswebChartError> ChartErrors
         = new Dictionary<string, AiswebChartError>
         {
