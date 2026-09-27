@@ -1,4 +1,4 @@
-namespace chart_br.Utils;
+namespace chart_br.Integrations.Aisweb;
 
 public static class EndpointArea
 {
@@ -9,6 +9,6 @@ public static class EndpointArea
     public const string Notam = "notam";
     public const string Sol = "sol";
     public const string EspacoAereo = "waypoints";
-    public const string Metereologia = "met";
+    public const string Meteorologia = "met";
     public const string Rotas = "routesp";
 }

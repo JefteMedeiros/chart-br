@@ -1,4 +1,6 @@
-namespace chart_br.Utils;
+using chart_br.Integrations.Aisweb;
+
+namespace chart_br.Validation;
 
 public static class ChartParameters
 {

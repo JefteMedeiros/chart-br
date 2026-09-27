@@ -1,7 +1,8 @@
 using System.Threading.RateLimiting;
 using chart_br.Dtos;
-using chart_br.Integrations;
-using chart_br.Utils;
+using chart_br.Integrations.Aisweb;
+using chart_br.Api;
+using chart_br.Validation;
 using Microsoft.AspNetCore.Http.Timeouts;
 using Microsoft.Extensions.Options;
 using Scalar.AspNetCore;
@@ -12,14 +13,14 @@ var builder = WebApplication.CreateBuilder(args);
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
-builder.Services.AddOptions<AiswebOptions>()
-    .Bind(builder.Configuration.GetSection(key: nameof(AiswebOptions)))
+builder.Services.AddOptions<AiswebClientConfig>()
+    .Bind(builder.Configuration.GetSection(key: "AiswebOptions"))
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
 builder.Services.AddHttpClient<AiswebClient>((services, client) =>
 {
-    var options = services.GetRequiredService<IOptions<AiswebOptions>>().Value;
+    var options = services.GetRequiredService<IOptions<AiswebClientConfig>>().Value;
     client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
 });
 
@@ -33,7 +34,7 @@ builder.Services.AddRequestTimeouts(options =>
             new StandardResponseDto<object>
             {
                 Success = false,
-                Error = ApiErrorCodes.RequestTimeout
+                Error = ApiErrors.RequestTimeout
             })
     });
 });
@@ -65,7 +66,7 @@ app.UseRequestTimeouts();
 
 app.UseRateLimiter();
 
-app.MapGet("/charts", 
+app.MapGet("/charts",
     async (string? icaoCode, string? especie, string? tipo, AiswebClient aiswebClient,
         CancellationToken cancellationToken) =>
 {
@@ -74,6 +75,7 @@ app.MapGet("/charts",
     tipo = tipo?.Trim().ToUpperInvariant();
 
     var errors = ChartParameters.Validate(icaoCode, especie, tipo);
+
     if (errors.Count > 0)
         return Results.BadRequest(new StandardResponseDto<object>
         {
@@ -88,7 +90,7 @@ app.MapGet("/charts",
 
         if (!chartResponse.Success)
             return Results.Json(chartResponse, statusCode:
-                chartResponse.Error == ChartErrorCodes.AiswebTimeout
+                chartResponse.ErrorCode == ResponseErrorCode.Timeout
                     ? StatusCodes.Status504GatewayTimeout
                     : StatusCodes.Status500InternalServerError);
 
@@ -105,7 +107,7 @@ app.MapGet("/charts",
         return Results.InternalServerError(new StandardResponseDto<object>
         {
             Success = false,
-            Error = ChartErrorCodes.UnknownError
+            Error = ApiErrors.UnknownError
         });
     }
 }).WithRequestTimeout("Charts");

@@ -1,6 +1,6 @@
-namespace chart_br.Utils;
+namespace chart_br.Integrations.Aisweb;
 
-public static class ChartTypes
+internal static class ChartTypes
 {
     private static readonly Dictionary<string, IReadOnlySet<string>> TypesBySpecies =
         new(StringComparer.OrdinalIgnoreCase)
