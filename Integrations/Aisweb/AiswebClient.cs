@@ -30,6 +30,28 @@ public class AiswebClient(HttpClient httpClient, IOptions<AiswebClientConfig> op
         return await GetResponseAsync(requestUrl, ChartXmlParser.ParseResponse, cancellationToken);
     }
 
+    public async Task<StandardResponseDto<string>> GetMetarAsync(
+        string icaoCode, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(icaoCode);
+
+        var settings = options.Value;
+        var requestUrl = QueryHelpers.AddQueryString(settings.BaseUrl,
+            new Dictionary<string, string?>
+            {
+                ["apiKey"] = settings.ApiKey,
+                ["apiPass"] = settings.ApiPass,
+                ["area"] = EndpointArea.Meteorologia,
+                ["icaoCode"] = icaoCode,
+            });
+
+        return await GetResponseAsync(requestUrl, rawResponse => new StandardResponseDto<string>
+        {
+            Success = true,
+            Data = rawResponse
+        }, cancellationToken);
+    }
+
     private async Task<StandardResponseDto<T>> GetResponseAsync<T>(
         string requestUrl, Func<string, StandardResponseDto<T>> parseResponse, CancellationToken cancellationToken)
     {

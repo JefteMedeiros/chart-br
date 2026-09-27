@@ -26,17 +26,18 @@ builder.Services.AddHttpClient<AiswebClient>((services, client) =>
 
 builder.Services.AddRequestTimeouts(options =>
 {
-    options.AddPolicy("Charts", new RequestTimeoutPolicy
-    {
-        Timeout = TimeSpan.FromSeconds(30),
-        TimeoutStatusCode = StatusCodes.Status504GatewayTimeout,
-        WriteTimeoutResponse = context => context.Response.WriteAsJsonAsync(
-            new StandardResponseDto<object>
-            {
-                Success = false,
-                Error = ApiErrors.RequestTimeout
-            })
-    });
+    foreach (var policyName in new[] { "Charts", "Metar" })
+        options.AddPolicy(policyName, new RequestTimeoutPolicy
+        {
+            Timeout = TimeSpan.FromSeconds(30),
+            TimeoutStatusCode = StatusCodes.Status504GatewayTimeout,
+            WriteTimeoutResponse = context => context.Response.WriteAsJsonAsync(
+                new StandardResponseDto<object>
+                {
+                    Success = false,
+                    Error = ApiErrors.RequestTimeout
+                })
+        });
 });
 
 builder.Services.AddRateLimiter(options =>
@@ -111,5 +112,48 @@ app.MapGet("/charts",
         });
     }
 }).WithRequestTimeout("Charts");
+
+app.MapGet("/metar",
+    async (string? icaoCode, AiswebClient aiswebClient, CancellationToken cancellationToken) =>
+{
+    icaoCode = icaoCode?.Trim().ToUpperInvariant();
+
+    var errors = MetarParameters.Validate(icaoCode);
+
+    if (errors.Count > 0)
+        return Results.BadRequest(new StandardResponseDto<object>
+        {
+            Success = false,
+            Error = string.Join(" ", errors)
+        });
+
+    try
+    {
+        var metarResponse = await aiswebClient.GetMetarAsync(icaoCode!, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (!metarResponse.Success)
+            return Results.Json(metarResponse, statusCode:
+                metarResponse.ErrorCode == ResponseErrorCode.Timeout
+                    ? StatusCodes.Status504GatewayTimeout
+                    : StatusCodes.Status500InternalServerError);
+
+        return Results.Ok(metarResponse);
+    }
+    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+    {
+        // Let the timeout middleware handle expiration and preserve caller cancellation.
+        throw;
+    }
+    catch (Exception exception)
+    {
+        app.Logger.LogError(exception, "Unexpected error retrieving METAR.");
+        return Results.InternalServerError(new StandardResponseDto<object>
+        {
+            Success = false,
+            Error = ApiErrors.UnknownError
+        });
+    }
+}).WithRequestTimeout("Metar");
 
 app.Run();
