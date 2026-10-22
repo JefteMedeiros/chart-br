@@ -26,10 +26,17 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
                 AiswebFailureKind.EmptyResponse => (ResponseErrorCode.EmptyResponse, ApiErrors.UnknownError),
                 AiswebFailureKind.InvalidResponse => (ResponseErrorCode.InvalidResponse, ChartErrors.BadXmlStructure),
                 AiswebFailureKind.InvalidSpecies => (ResponseErrorCode.UpstreamError, ChartErrors.InvalidSpecies),
+                AiswebFailureKind.InvalidChartToken => (ResponseErrorCode.InvalidResponse, ChartErrors.InvalidDownloadUrl),
+                AiswebFailureKind.InvalidPdf => (ResponseErrorCode.UpstreamError, ChartErrors.InvalidPdf),
                 _ => (ResponseErrorCode.Unknown, ApiErrors.UnknownError)
             };
-            if (aiswebException.Kind == AiswebFailureKind.Timeout)
-                status = StatusCodes.Status504GatewayTimeout;
+            status = aiswebException.Kind switch
+            {
+                AiswebFailureKind.Timeout => StatusCodes.Status504GatewayTimeout,
+                AiswebFailureKind.InvalidChartToken => StatusCodes.Status400BadRequest,
+                AiswebFailureKind.PdfUpstreamFailure or AiswebFailureKind.InvalidPdf => StatusCodes.Status502BadGateway,
+                _ => StatusCodes.Status500InternalServerError
+            };
 
             logger.LogWarning("AISWEB failure {Kind}. Trace: {TraceId}",
                 aiswebException.Kind, context.TraceIdentifier);

@@ -7,5 +7,8 @@ public enum AiswebFailureKind
     Timeout,
     EmptyResponse,
     InvalidResponse,
-    InvalidSpecies
+    InvalidSpecies,
+    InvalidChartToken,
+    PdfUpstreamFailure,
+    InvalidPdf
 }

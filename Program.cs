@@ -12,6 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+builder.Services.AddDataProtection();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.Services.AddOptions<AiswebClientConfig>()
@@ -73,7 +74,7 @@ app.UseRateLimiter();
 
 app.MapGet("/charts",
     async (string? icaoCode, string? especie, string? tipo, AiswebClient aiswebClient,
-        CancellationToken cancellationToken) =>
+        HttpRequest request, CancellationToken cancellationToken) =>
 {
     icaoCode = icaoCode?.Trim().ToUpperInvariant();
     especie = especie?.Trim().ToUpperInvariant();
@@ -84,9 +85,20 @@ app.MapGet("/charts",
     if (errors.Count > 0)
         return ApiErrorResponses.Create(StatusCodes.Status400BadRequest, string.Join(" ", errors));
 
-    var data = await aiswebClient.GetChartsAsync(icaoCode!, especie!, tipo, cancellationToken);
+    var chartUrlPrefix = $"{request.Scheme}://{request.Host}{request.PathBase}/charts/view/";
+    var data = await aiswebClient.GetChartsAsync(icaoCode!, especie!, chartUrlPrefix, tipo, cancellationToken);
     cancellationToken.ThrowIfCancellationRequested();
     return Results.Ok(new StandardResponseDto<IReadOnlyDictionary<string, List<ChartDto>>> { Success = true, Data = data });
+}).WithRequestTimeout("Charts");
+
+app.MapGet("/charts/view/{token}",
+    async (string token, AiswebClient aiswebClient, HttpResponse response, CancellationToken cancellationToken) =>
+{
+    var bytes = await aiswebClient.GetChartPdfAsync(token, cancellationToken);
+    cancellationToken.ThrowIfCancellationRequested();
+    response.Headers.ContentDisposition = "inline";
+    response.Headers.XContentTypeOptions = "nosniff";
+    return Results.File(bytes, "application/pdf", enableRangeProcessing: true);
 }).WithRequestTimeout("Charts");
 
 app.MapGet("/metar",

@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.DataProtection;
+using System.Security.Cryptography;
 using chart_br.Integrations.Aisweb.Errors;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
@@ -5,10 +7,13 @@ using ChartsByType = System.Collections.Generic.IReadOnlyDictionary<string, Syst
 
 namespace chart_br.Integrations.Aisweb;
 
-public class AiswebClient(HttpClient httpClient, IOptions<AiswebClientConfig> options)
+public class AiswebClient(HttpClient httpClient, IOptions<AiswebClientConfig> options,
+    IDataProtectionProvider dataProtectionProvider)
 {
+    private readonly IDataProtector linkProtector = dataProtectionProvider.CreateProtector("Aisweb.ChartView.v1");
+
     public async Task<ChartsByType> GetChartsAsync
-        (string icaoCode, string especie, string? tipo = null
+        (string icaoCode, string especie, string chartUrlPrefix, string? tipo = null
             , CancellationToken cancellationToken = default)
     {
         var settings = options.Value;
@@ -26,7 +31,45 @@ public class AiswebClient(HttpClient httpClient, IOptions<AiswebClientConfig> op
         if (tipo is not null)
             requestUrl = QueryHelpers.AddQueryString(requestUrl, "tipo", tipo.ToUpperInvariant());
 
-        return await GetResponseAsync(requestUrl, ChartXmlParser.ParseResponse, cancellationToken);
+        return await GetResponseAsync(requestUrl,
+            response => ChartXmlParser.ParseResponse(response, linkProtector, chartUrlPrefix), cancellationToken);
+    }
+
+    public async Task<byte[]> GetChartPdfAsync(string token, CancellationToken cancellationToken = default)
+    {
+        string downloadUrl;
+        try
+        {
+            downloadUrl = linkProtector.Unprotect(token);
+        }
+        catch (CryptographicException)
+        {
+            throw new AiswebException(AiswebFailureKind.InvalidChartToken);
+        }
+
+        byte[] bytes;
+        try
+        {
+            using var response = await httpClient.GetAsync(downloadUrl, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+                throw new AiswebException(AiswebFailureKind.PdfUpstreamFailure);
+
+            bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+        }
+        catch (HttpRequestException)
+        {
+            throw new AiswebException(AiswebFailureKind.PdfUpstreamFailure);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new AiswebException(AiswebFailureKind.Timeout);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!bytes.AsSpan().StartsWith("%PDF-"u8))
+            throw new AiswebException(AiswebFailureKind.InvalidPdf);
+
+        return bytes;
     }
 
     public async Task<string> GetMetarAsync(
