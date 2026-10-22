@@ -10,5 +10,6 @@ public enum AiswebFailureKind
     InvalidSpecies,
     InvalidChartToken,
     PdfUpstreamFailure,
-    InvalidPdf
+    InvalidPdf,
+    InvalidMetarResponse
 }

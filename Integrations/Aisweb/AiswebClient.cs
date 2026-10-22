@@ -1,3 +1,4 @@
+using chart_br.Dtos;
 using Microsoft.AspNetCore.DataProtection;
 using System.Security.Cryptography;
 using chart_br.Integrations.Aisweb.Errors;
@@ -72,7 +73,7 @@ public class AiswebClient(HttpClient httpClient, IOptions<AiswebClientConfig> op
         return bytes;
     }
 
-    public async Task<string> GetMetarAsync(
+    public async Task<MetarDto> GetMetarAsync(
         string icaoCode, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(icaoCode);
@@ -87,7 +88,7 @@ public class AiswebClient(HttpClient httpClient, IOptions<AiswebClientConfig> op
                 ["icaoCode"] = icaoCode,
             });
 
-        return await GetResponseAsync(requestUrl, rawResponse => rawResponse, cancellationToken);
+        return await GetResponseAsync(requestUrl, MetarXmlParser.ParseResponse, cancellationToken);
     }
 
     private async Task<T> GetResponseAsync<T>(

@@ -26,6 +26,7 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
                 AiswebFailureKind.EmptyResponse => (ResponseErrorCode.EmptyResponse, ApiErrors.UnknownError),
                 AiswebFailureKind.InvalidResponse => (ResponseErrorCode.InvalidResponse, ChartErrors.BadXmlStructure),
                 AiswebFailureKind.InvalidSpecies => (ResponseErrorCode.UpstreamError, ChartErrors.InvalidSpecies),
+                AiswebFailureKind.InvalidMetarResponse => (ResponseErrorCode.InvalidResponse, MetarErrors.InvalidResponse),
                 AiswebFailureKind.InvalidChartToken => (ResponseErrorCode.InvalidResponse, ChartErrors.InvalidDownloadUrl),
                 AiswebFailureKind.InvalidPdf => (ResponseErrorCode.UpstreamError, ChartErrors.InvalidPdf),
                 _ => (ResponseErrorCode.Unknown, ApiErrors.UnknownError)
