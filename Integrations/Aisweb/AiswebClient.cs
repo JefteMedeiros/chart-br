@@ -2,14 +2,19 @@ using chart_br.Dtos;
 using chart_br.Api;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.DataProtection;
+using System.Security.Cryptography;
 using ChartsByType = System.Collections.Generic.IReadOnlyDictionary<string, System.Collections.Generic.List<chart_br.Dtos.ChartDto>>;
 
 namespace chart_br.Integrations.Aisweb;
 
-public class AiswebClient(HttpClient httpClient, IOptions<AiswebClientConfig> options)
+public class AiswebClient(HttpClient httpClient, IOptions<AiswebClientConfig> options,
+    IDataProtectionProvider dataProtectionProvider)
 {
+    private readonly IDataProtector linkProtector = dataProtectionProvider.CreateProtector("Aisweb.ChartView.v1");
+
     public async Task<StandardResponseDto<ChartsByType>> GetChartsAsync
-        (string icaoCode, string especie, string? tipo = null
+        (string icaoCode, string especie, string chartUrlPrefix, string? tipo = null
             , CancellationToken cancellationToken = default)
     {
         var settings = options.Value;
@@ -27,7 +32,57 @@ public class AiswebClient(HttpClient httpClient, IOptions<AiswebClientConfig> op
         if (tipo is not null)
             requestUrl = QueryHelpers.AddQueryString(requestUrl, "tipo", tipo.ToUpperInvariant());
 
-        return await GetResponseAsync(requestUrl, ChartXmlParser.ParseResponse, cancellationToken);
+        return await GetResponseAsync(requestUrl,
+            response => ChartXmlParser.ParseResponse(response, linkProtector, chartUrlPrefix), cancellationToken);
+    }
+
+    public async Task<StandardResponseDto<byte[]>> GetChartPdfAsync(
+        string token, CancellationToken cancellationToken = default)
+    {
+        string downloadUrl;
+        try
+        {
+            downloadUrl = linkProtector.Unprotect(token);
+        }
+        catch (CryptographicException)
+        {
+            return new StandardResponseDto<byte[]>
+            {
+                Success = false,
+                ErrorCode = ResponseErrorCode.InvalidResponse,
+                Error = Errors.ChartErrors.InvalidDownloadUrl
+            };
+        }
+
+        try
+        {
+            using var response = await httpClient.GetAsync(downloadUrl, cancellationToken);
+            response.EnsureSuccessStatusCode();
+            var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+
+            if (!bytes.AsSpan().StartsWith("%PDF-"u8))
+                return new StandardResponseDto<byte[]>
+                {
+                    Success = false,
+                    ErrorCode = ResponseErrorCode.UpstreamError,
+                    Error = Errors.ChartErrors.InvalidPdf
+                };
+
+            return new StandardResponseDto<byte[]> { Success = true, Data = bytes };
+        }
+        catch (HttpRequestException)
+        {
+            return new StandardResponseDto<byte[]> { Success = false, Error = ApiErrors.UnknownError };
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return new StandardResponseDto<byte[]>
+            {
+                Success = false,
+                ErrorCode = ResponseErrorCode.Timeout,
+                Error = ApiErrors.RequestTimeout
+            };
+        }
     }
 
     public async Task<StandardResponseDto<string>> GetMetarAsync(

@@ -12,6 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+builder.Services.AddDataProtection();
 
 builder.Services.AddOptions<AiswebClientConfig>()
     .Bind(builder.Configuration.GetSection(key: "AiswebOptions"))
@@ -22,7 +23,7 @@ builder.Services.AddHttpClient<AiswebClient>((services, client) =>
 {
     var options = services.GetRequiredService<IOptions<AiswebClientConfig>>().Value;
     client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
-});
+}).RemoveAllLoggers();
 
 builder.Services.AddRequestTimeouts(options =>
 {
@@ -69,7 +70,7 @@ app.UseRateLimiter();
 
 app.MapGet("/charts",
     async (string? icaoCode, string? especie, string? tipo, AiswebClient aiswebClient,
-        CancellationToken cancellationToken) =>
+        HttpRequest request, CancellationToken cancellationToken) =>
 {
     icaoCode = icaoCode?.Trim().ToUpperInvariant();
     especie = especie?.Trim().ToUpperInvariant();
@@ -86,7 +87,9 @@ app.MapGet("/charts",
 
     try
     {
-        var chartResponse = await aiswebClient.GetChartsAsync(icaoCode!, especie!, tipo, cancellationToken);
+        var chartUrlPrefix = $"{request.Scheme}://{request.Host}{request.PathBase}/charts/view/";
+        var chartResponse = await aiswebClient.GetChartsAsync(
+            icaoCode!, especie!, chartUrlPrefix, tipo, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
         if (!chartResponse.Success)
@@ -111,6 +114,25 @@ app.MapGet("/charts",
             Error = ApiErrors.UnknownError
         });
     }
+}).WithRequestTimeout("Charts");
+
+app.MapGet("/charts/view/{token}",
+    async (string token, AiswebClient aiswebClient, HttpResponse response, CancellationToken cancellationToken) =>
+{
+    var chartResponse = await aiswebClient.GetChartPdfAsync(token, cancellationToken);
+    cancellationToken.ThrowIfCancellationRequested();
+
+    if (!chartResponse.Success)
+        return Results.Json(chartResponse, statusCode: chartResponse.ErrorCode switch
+        {
+            ResponseErrorCode.InvalidResponse => StatusCodes.Status400BadRequest,
+            ResponseErrorCode.Timeout => StatusCodes.Status504GatewayTimeout,
+            _ => StatusCodes.Status502BadGateway
+        });
+
+    response.Headers.ContentDisposition = "inline";
+    response.Headers.XContentTypeOptions = "nosniff";
+    return Results.File(chartResponse.Data!, "application/pdf", enableRangeProcessing: true);
 }).WithRequestTimeout("Charts");
 
 app.MapGet("/metar",
