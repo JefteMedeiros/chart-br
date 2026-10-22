@@ -12,6 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.Services.AddOptions<AiswebClientConfig>()
     .Bind(builder.Configuration.GetSection(key: "AiswebOptions"))
@@ -22,7 +23,7 @@ builder.Services.AddHttpClient<AiswebClient>((services, client) =>
 {
     var options = services.GetRequiredService<IOptions<AiswebClientConfig>>().Value;
     client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
-});
+}).RemoveAllLoggers();
 
 builder.Services.AddRequestTimeouts(options =>
 {
@@ -31,12 +32,8 @@ builder.Services.AddRequestTimeouts(options =>
         {
             Timeout = TimeSpan.FromSeconds(30),
             TimeoutStatusCode = StatusCodes.Status504GatewayTimeout,
-            WriteTimeoutResponse = context => context.Response.WriteAsJsonAsync(
-                new StandardResponseDto<object>
-                {
-                    Success = false,
-                    Error = ApiErrors.RequestTimeout
-                })
+            WriteTimeoutResponse = context => ApiErrorResponses.Create(
+                StatusCodes.Status504GatewayTimeout, ApiErrors.RequestTimeout).ExecuteAsync(context)
         });
 });
 
@@ -63,6 +60,13 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    SuppressDiagnosticsCallback = _ => true,
+    ExceptionHandler = context => ApiErrorResponses.Create(
+        StatusCodes.Status500InternalServerError, ApiErrors.UnknownError).ExecuteAsync(context)
+});
+
 app.UseRequestTimeouts();
 
 app.UseRateLimiter();
@@ -78,39 +82,11 @@ app.MapGet("/charts",
     var errors = ChartParameters.Validate(icaoCode, especie, tipo);
 
     if (errors.Count > 0)
-        return Results.BadRequest(new StandardResponseDto<object>
-        {
-            Success = false,
-            Error = string.Join(" ", errors)
-        });
+        return ApiErrorResponses.Create(StatusCodes.Status400BadRequest, string.Join(" ", errors));
 
-    try
-    {
-        var chartResponse = await aiswebClient.GetChartsAsync(icaoCode!, especie!, tipo, cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
-
-        if (!chartResponse.Success)
-            return Results.Json(chartResponse, statusCode:
-                chartResponse.ErrorCode == ResponseErrorCode.Timeout
-                    ? StatusCodes.Status504GatewayTimeout
-                    : StatusCodes.Status500InternalServerError);
-
-        return Results.Ok(chartResponse);
-    }
-    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-    {
-        // Let the timeout middleware handle expiration and preserve caller cancellation.
-        throw;
-    }
-    catch (Exception exception)
-    {
-        app.Logger.LogError(exception, "Unexpected error retrieving charts.");
-        return Results.InternalServerError(new StandardResponseDto<object>
-        {
-            Success = false,
-            Error = ApiErrors.UnknownError
-        });
-    }
+    var data = await aiswebClient.GetChartsAsync(icaoCode!, especie!, tipo, cancellationToken);
+    cancellationToken.ThrowIfCancellationRequested();
+    return Results.Ok(new StandardResponseDto<IReadOnlyDictionary<string, List<ChartDto>>> { Success = true, Data = data });
 }).WithRequestTimeout("Charts");
 
 app.MapGet("/metar",
@@ -121,39 +97,11 @@ app.MapGet("/metar",
     var errors = MetarParameters.Validate(icaoCode);
 
     if (errors.Count > 0)
-        return Results.BadRequest(new StandardResponseDto<object>
-        {
-            Success = false,
-            Error = string.Join(" ", errors)
-        });
+        return ApiErrorResponses.Create(StatusCodes.Status400BadRequest, string.Join(" ", errors));
 
-    try
-    {
-        var metarResponse = await aiswebClient.GetMetarAsync(icaoCode!, cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
-
-        if (!metarResponse.Success)
-            return Results.Json(metarResponse, statusCode:
-                metarResponse.ErrorCode == ResponseErrorCode.Timeout
-                    ? StatusCodes.Status504GatewayTimeout
-                    : StatusCodes.Status500InternalServerError);
-
-        return Results.Ok(metarResponse);
-    }
-    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-    {
-        // Let the timeout middleware handle expiration and preserve caller cancellation.
-        throw;
-    }
-    catch (Exception exception)
-    {
-        app.Logger.LogError(exception, "Unexpected error retrieving METAR.");
-        return Results.InternalServerError(new StandardResponseDto<object>
-        {
-            Success = false,
-            Error = ApiErrors.UnknownError
-        });
-    }
+    var data = await aiswebClient.GetMetarAsync(icaoCode!, cancellationToken);
+    cancellationToken.ThrowIfCancellationRequested();
+    return Results.Ok(new StandardResponseDto<string> { Success = true, Data = data });
 }).WithRequestTimeout("Metar");
 
 app.Run();

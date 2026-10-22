@@ -7,46 +7,26 @@ namespace chart_br.Integrations.Aisweb;
 
 internal static class ChartXmlParser
 {
-    public static StandardResponseDto<ChartsByType> ParseResponse(string response)
+    public static ChartsByType ParseResponse(string response)
     {
         if (response.Trim() == ChartErrors.InvalidSpecies)
-        {
-            return new StandardResponseDto<ChartsByType>
-            {
-                Success = false,
-                ErrorCode = ResponseErrorCode.UpstreamError,
-                Error = ChartErrors.InvalidSpecies
-            };
-        }
+            throw new AiswebException(AiswebFailureKind.InvalidSpecies);
 
+        XDocument document;
         try
         {
-            return new StandardResponseDto<ChartsByType>
-            {
-                Success = true,
-                Data = Parse(response)
-            };
+            document = XDocument.Parse(response);
         }
-        catch (Exception exception) when (exception is System.Xml.XmlException or FormatException)
+        catch (System.Xml.XmlException)
         {
-            return new StandardResponseDto<ChartsByType>
-            {
-                Success = false,
-                ErrorCode = ResponseErrorCode.InvalidResponse,
-                Error = ChartErrors.BadXmlStructure
-            };
+            throw new AiswebException(AiswebFailureKind.InvalidResponse);
         }
-    }
-
-    private static ChartsByType Parse(string xml)
-    {
-        var document = XDocument.Parse(xml);
 
         if (document.Root?.Name != "aisweb")
-            throw new FormatException(ChartErrors.UnexpectedResponse);
+            throw new AiswebException(AiswebFailureKind.InvalidResponse);
 
         var charts = document.Root.Element("cartas")
-                     ?? throw new FormatException(ChartErrors.MissingCharts);
+                     ?? throw new AiswebException(AiswebFailureKind.InvalidResponse);
 
         return charts.Elements("item")
             .Select(item => new ChartDto
@@ -70,8 +50,7 @@ internal static class ChartXmlParser
         var value = parent.Element(elementName)?.Value.Trim();
 
         if (string.IsNullOrWhiteSpace(value))
-            throw new FormatException(
-                $"Required XML element '{elementName}' is missing or empty in '{parent.Name}'.");
+            throw new AiswebException(AiswebFailureKind.InvalidResponse);
 
         return value;
     }
