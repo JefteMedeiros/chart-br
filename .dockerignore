@@ -1,0 +1,29 @@
+# Source control and local tooling
+**/.git
+**/.vs
+**/.vscode
+**/.idea
+**/.agents
+**/.codex
+**/.DS_Store
+
+# Build outputs and logs
+**/bin
+**/obj
+**/out
+**/publish
+**/TestResults
+**/*.log
+
+# Local credentials, certificates, and user settings
+**/.env
+**/.env.*
+**/*.env
+**/secrets.json
+**/*.pfx
+**/*.p12
+**/*.pem
+**/*.key
+**/*.user
+**/*.suo
+

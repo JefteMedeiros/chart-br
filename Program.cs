@@ -1,9 +1,11 @@
+using System.Net;
 using System.Threading.RateLimiting;
 using chart_br.Dtos;
 using chart_br.Integrations.Aisweb;
 using chart_br.Api;
 using chart_br.Validation;
 using Microsoft.AspNetCore.Http.Timeouts;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Options;
 using Scalar.AspNetCore;
 
@@ -14,6 +16,24 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
 builder.Services.AddDataProtection();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 1;
+
+    // Keep the framework's loopback trust defaults. Docker deployments must add
+    // the proxy address as seen by the container (usually its bridge gateway).
+    foreach (var address in builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [])
+    {
+        if (!IPAddress.TryParse(address, out var proxy))
+            throw new InvalidOperationException("ForwardedHeaders:KnownProxies must contain valid IP addresses.");
+
+        options.KnownProxies.Add(proxy);
+        if (proxy.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+            options.KnownProxies.Add(proxy.MapToIPv6());
+    }
+});
 
 builder.Services.AddOptions<AiswebClientConfig>()
     .Bind(builder.Configuration.GetSection(key: "AiswebOptions"))
@@ -51,6 +71,8 @@ builder.Services.AddRateLimiter(options =>
 });
 
 var app = builder.Build();
+
+app.UseForwardedHeaders();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
