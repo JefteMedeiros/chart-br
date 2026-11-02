@@ -1,5 +1,19 @@
 # Reverse proxy configuration
 
+## Docker Compose
+
+Create `/etc/chart-br/api.env` on the server with the AISWEB credentials and
+trusted proxy setting described below. Restrict its permissions with
+`chmod 600 /etc/chart-br/api.env`; the user running Compose must be able to read it.
+Keep this file outside the repository.
+
+From the repository directory, run `docker compose up -d --build`.
+The included `docker-compose.yml` publishes HTTP only at `127.0.0.1:8080`
+and restarts the API unless explicitly stopped. After changing credentials,
+run `docker compose up -d --force-recreate api`.
+
+## Forwarded headers
+
 The API processes `X-Forwarded-For` and `X-Forwarded-Proto` before HTTPS
 redirection and rate limiting. It trusts loopback proxies by default and accepts
 one proxy hop. The reverse proxy must preserve the original `Host` header and
