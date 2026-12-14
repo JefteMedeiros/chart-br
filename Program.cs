@@ -35,6 +35,13 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     }
 });
 
+var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options =>
+    options.AddDefaultPolicy(policy => policy
+        .WithOrigins(corsOrigins)
+        .WithMethods(HttpMethods.Get)
+        .AllowAnyHeader()));
+
 builder.Services.AddOptions<AiswebClientConfig>()
     .Bind(builder.Configuration.GetSection(key: "AiswebOptions"))
     .ValidateDataAnnotations()
@@ -73,6 +80,8 @@ builder.Services.AddRateLimiter(options =>
 var app = builder.Build();
 
 app.UseForwardedHeaders();
+
+app.UseCors();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
