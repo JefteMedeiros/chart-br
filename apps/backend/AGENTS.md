@@ -15,13 +15,13 @@ There is no dedicated test project or frontend asset directory.
 
 ## Build, Test, and Development Commands
 
-Use the .NET 10 SDK. Prefix shell commands with `rtk`; use `rtk proxy` for direct command execution.
+Use the .NET 10 SDK.
 
-- `rtk proxy dotnet restore`: restore NuGet dependencies.
-- `rtk proxy dotnet build --no-restore`: compile after restoring.
-- `rtk proxy dotnet run --launch-profile https`: run locally at `https://localhost:7113`.
-- `rtk proxy dotnet watch run --launch-profile https`: restart automatically during development.
-- `rtk proxy git diff --check`: check patch whitespace.
+- `dotnet restore`: restore NuGet dependencies.
+- `dotnet build --no-restore`: compile after restoring.
+- `dotnet run --launch-profile https`: run locally at `https://localhost:7113`.
+- `dotnet watch run --launch-profile https`: restart automatically during development.
+- `git diff --check`: check patch whitespace.
 
 OpenAPI and Scalar are enabled in Development.
 
