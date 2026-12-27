@@ -7,7 +7,7 @@ trusted proxy setting described below. Restrict its permissions with
 `chmod 600 /etc/chart-br/api.env`; the user running Compose must be able to read it.
 Keep this file outside the repository.
 
-From the repository directory, run `docker compose up -d --build`.
+From `apps/backend`, run `docker compose up -d --build`.
 The included `docker-compose.yml` publishes HTTP only at `127.0.0.1:8080`
 and restarts the API unless explicitly stopped. After changing credentials,
 run `docker compose up -d --force-recreate api`.
