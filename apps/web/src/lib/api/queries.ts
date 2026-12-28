@@ -3,6 +3,7 @@ import { apiClient } from '@/lib/api/client'
 import type {
   ChartsByTypeDto,
   ChartSpecies,
+  MetarDto,
   RotaerDto,
   StandardResponseDto,
 } from '@/lib/api/types'
@@ -46,6 +47,25 @@ export function rotaerQueryOptions(icaoCode: string) {
     queryFn: async ({ signal }) => {
       const { data } = await apiClient.get<StandardResponseDto<RotaerDto>>(
         '/rotaer',
+        {
+          params: { icaoCode: normalizedIcao },
+          signal,
+        },
+      )
+      return data
+    },
+    enabled: ICAO_PATTERN.test(normalizedIcao),
+  })
+}
+
+export function metarQueryOptions(icaoCode: string) {
+  const normalizedIcao = icaoCode.trim().toUpperCase()
+
+  return queryOptions({
+    queryKey: ['metar', normalizedIcao] as const,
+    queryFn: async ({ signal }) => {
+      const { data } = await apiClient.get<StandardResponseDto<MetarDto>>(
+        '/metar',
         {
           params: { icaoCode: normalizedIcao },
           signal,
