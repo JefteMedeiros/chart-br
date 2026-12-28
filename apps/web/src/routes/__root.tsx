@@ -15,7 +15,7 @@ export const Route = createRootRoute({
 
 function RootLayout() {
   return (
-    <div className="min-h-screen bg-canvas text-primary">
+    <div className="min-h-screen bg-canvas text-primary transition-colors">
       <Outlet />
       <Suspense fallback={null}>
         <TanStackRouterDevtools position="bottom-right" />
