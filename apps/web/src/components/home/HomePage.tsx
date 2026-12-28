@@ -1,0 +1,155 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
+import { useRef, useState } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
+import { AppFooter } from '@/components/AppFooter'
+import { AppHeader } from '@/components/AppHeader'
+import { FlightRouteForm } from '@/components/home/FlightRouteForm'
+import {
+  flightRouteSchema,
+  resolveRecentSelection,
+  type FlightRouteFormValues,
+  type RouteField,
+} from '@/components/home/flight-route-form-schema'
+import { RecentAirportsSection } from '@/components/home/RecentAirportsSection'
+import {
+  chartsQueryOptions,
+  DEFAULT_CHART_SPECIES,
+  rotaerQueryOptions,
+} from '@/lib/api/queries'
+import {
+  clearRecentAirports,
+  readRecentAirports,
+  type RecentAirport,
+} from '@/lib/recent-airports'
+
+export function HomePage() {
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const [recentAirports, setRecentAirports] =
+    useState<RecentAirport[]>(readRecentAirports)
+  const [activeField, setActiveField] = useState<RouteField>('origin')
+  const submitButtonRef = useRef<HTMLButtonElement>(null)
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    setFocus,
+    setValue,
+    formState: { errors },
+  } = useForm<FlightRouteFormValues>({
+    resolver: zodResolver(flightRouteSchema),
+    defaultValues: {
+      origin: '',
+      destination: '',
+      alternate: '',
+    },
+  })
+
+  const [originValue, destinationValue, alternateValue] = useWatch({
+    control,
+    name: ['origin', 'destination', 'alternate'],
+  })
+  const hasAnyFormValue = Boolean(
+    originValue || destinationValue || alternateValue,
+  )
+
+  const onSubmit = (data: FlightRouteFormValues) => {
+    const origin = data.origin
+    const destination = data.destination || undefined
+    const alternate = data.alternate || undefined
+
+    void queryClient.prefetchQuery(
+      chartsQueryOptions(origin, DEFAULT_CHART_SPECIES),
+    )
+    void queryClient.prefetchQuery(rotaerQueryOptions(origin))
+    void navigate({
+      to: '/charts',
+      search: {
+        origin,
+        destination,
+        alternate,
+      },
+    })
+  }
+
+  const handleClear = () => {
+    reset(
+      {
+        origin: '',
+        destination: '',
+        alternate: '',
+      },
+      { keepFieldsRef: true },
+    )
+    setActiveField('origin')
+    setFocus('origin')
+  }
+
+  const handleSelectRecent = (airport: RecentAirport) => {
+    const { targetField, nextActiveField, focusField } = resolveRecentSelection(
+      {
+        origin: originValue ?? '',
+        destination: destinationValue ?? '',
+        alternate: alternateValue ?? '',
+      },
+      activeField,
+      airport.icao,
+    )
+
+    setValue(targetField, airport.icao, {
+      shouldValidate: true,
+      shouldDirty: true,
+    })
+    setActiveField(nextActiveField)
+
+    if (focusField) {
+      setFocus(focusField)
+    } else {
+      submitButtonRef.current?.focus()
+    }
+  }
+
+  const handleClearRecent = () => {
+    setRecentAirports(clearRecentAirports())
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <AppHeader />
+
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 px-5 py-12 sm:px-8">
+        <section aria-label="Início da busca" className="flex flex-col gap-1.5">
+          <h1 className="font-display text-[30px] leading-[1.2] font-semibold tracking-[-0.02em] text-primary sm:text-[36px]">
+            Para onde você quer voar hoje?
+          </h1>
+          <p className="text-sm leading-5 text-secondary">
+            Informe um aeródromo para consulta rápida ou defina origem, destino
+            e alternativo para abri-los juntos.
+          </p>
+        </section>
+
+        <FlightRouteForm
+          register={register}
+          errors={errors}
+          hasAnyFormValue={hasAnyFormValue}
+          submitButtonRef={submitButtonRef}
+          onSubmit={handleSubmit(onSubmit)}
+          onClear={handleClear}
+          onFieldFocus={setActiveField}
+        />
+
+        <RecentAirportsSection
+          recentAirports={recentAirports}
+          onSelect={handleSelectRecent}
+          onClear={handleClearRecent}
+        />
+      </main>
+
+      <AppFooter />
+    </div>
+  )
+}
