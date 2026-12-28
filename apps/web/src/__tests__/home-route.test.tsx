@@ -1,0 +1,220 @@
+// @vitest-environment happy-dom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ThemeProvider } from '@/components/ThemeProvider'
+import { apiClient } from '@/lib/api/client'
+import { addRecentAirports, clearRecentAirports } from '@/lib/recent-airports'
+import { HomePage } from '@/components/home/HomePage'
+
+const navigateMock = vi.fn()
+
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => navigateMock,
+  Link: ({ children, ...props }: { children: ReactNode }) => (
+    <a {...props}>{children}</a>
+  ),
+}))
+
+function renderHome(queryClient = new QueryClient()) {
+  return {
+    queryClient,
+    ...render(
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <HomePage />
+        </ThemeProvider>
+      </QueryClientProvider>,
+    ),
+  }
+}
+
+describe('HomeRoute behaviors', () => {
+  beforeEach(() => {
+    clearRecentAirports()
+    navigateMock.mockReset()
+  })
+
+  afterEach(() => {
+    cleanup()
+    vi.restoreAllMocks()
+  })
+
+  it('starts with no mocked recent aerodromes and hides the recent clear button', () => {
+    renderHome()
+
+    expect(
+      screen.getByText('Os aeródromos consultados aparecerão aqui.'),
+    ).toBeTruthy()
+    expect(
+      screen.queryByRole('button', { name: 'Limpar aeródromos recentes' }),
+    ).toBeNull()
+  })
+
+  it('keeps the form Limpar button disabled until a field is filled, then clears only form fields', () => {
+    addRecentAirports([{ icao: 'SBGR', name: 'Guarulhos' }])
+    renderHome()
+
+    const clearFormButton = screen.getByRole('button', { name: 'Limpar' }) as HTMLButtonElement
+    const originInput = screen.getByLabelText(/DEP · Origem/i) as HTMLInputElement
+    const destInput = screen.getByLabelText(/DEST · Opcional/i) as HTMLInputElement
+    const altInput = screen.getByLabelText(/ALTN · Opcional/i) as HTMLInputElement
+
+    expect(clearFormButton.disabled).toBe(true)
+
+    fireEvent.input(originInput, { target: { value: 'SBRB' } })
+    fireEvent.input(destInput, { target: { value: 'SBAC' } })
+    fireEvent.input(altInput, { target: { value: 'SBFZ' } })
+
+    expect(clearFormButton.disabled).toBe(false)
+
+    fireEvent.click(clearFormButton)
+
+    expect(originInput.value).toBe('')
+    expect(destInput.value).toBe('')
+    expect(altInput.value).toBe('')
+    expect(clearFormButton.disabled).toBe(true)
+    // Recent aerodromes remain untouched
+    expect(screen.getByText('Guarulhos')).toBeTruthy()
+  })
+
+  it('clears stored recent aerodromes via the recent clear button', () => {
+    addRecentAirports([
+      { icao: 'SBGR', name: 'Guarulhos' },
+      { icao: 'SBGL', name: 'Galeão' },
+    ])
+    renderHome()
+
+    const clearRecentButton = screen.getByRole('button', {
+      name: 'Limpar aeródromos recentes',
+    })
+    fireEvent.click(clearRecentButton)
+
+    expect(
+      screen.getByText('Os aeródromos consultados aparecerão aqui.'),
+    ).toBeTruthy()
+    expect(
+      screen.queryByRole('button', { name: 'Limpar aeródromos recentes' }),
+    ).toBeNull()
+  })
+
+  it('fills origin -> destination -> alternate sequentially from recent chips and focuses Buscar cartas once all are filled', () => {
+    addRecentAirports([
+      { icao: 'SBGR', name: 'Guarulhos' },
+      { icao: 'SBGL', name: 'Galeão' },
+      { icao: 'SBRJ', name: 'Santos Dumont' },
+    ])
+    renderHome()
+
+    const originInput = screen.getByLabelText(/DEP · Origem/i) as HTMLInputElement
+    const destInput = screen.getByLabelText(/DEST · Opcional/i) as HTMLInputElement
+    const altInput = screen.getByLabelText(/ALTN · Opcional/i) as HTMLInputElement
+    const submitButton = screen.getByRole('button', { name: 'Buscar cartas' })
+
+    fireEvent.click(screen.getByRole('button', { name: /SBGR/i }))
+    expect(originInput.value).toBe('SBGR')
+    expect(destInput.value).toBe('')
+
+    fireEvent.click(screen.getByRole('button', { name: /SBGL/i }))
+    expect(destInput.value).toBe('SBGL')
+    expect(altInput.value).toBe('')
+
+    fireEvent.click(screen.getByRole('button', { name: /SBRJ/i }))
+    expect(altInput.value).toBe('SBRJ')
+    expect(document.activeElement).toBe(submitButton)
+  })
+
+  it('starts concurrent /charts (IFR) and /rotaer prefetches when clicking Buscar cartas', async () => {
+    const getSpy = vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: {
+        success: true,
+        data: {},
+        results: 0,
+        error: null,
+        errorCode: 'Unknown',
+      },
+    })
+
+    renderHome()
+
+    const originInput = screen.getByLabelText(/DEP · Origem/i)
+    fireEvent.input(originInput, { target: { value: 'sbgr' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar cartas' }))
+
+    await waitFor(() => {
+      expect(navigateMock).toHaveBeenCalledWith({
+        to: '/charts',
+        search: {
+          origin: 'SBGR',
+          destination: undefined,
+          alternate: undefined,
+        },
+      })
+    })
+
+    expect(getSpy).toHaveBeenCalledWith(
+      '/charts',
+      expect.objectContaining({
+        params: { icaoCode: 'SBGR', especie: 'IFR' },
+      }),
+    )
+    expect(getSpy).toHaveBeenCalledWith(
+      '/rotaer',
+      expect.objectContaining({
+        params: { icaoCode: 'SBGR' },
+      }),
+    )
+  })
+
+  it('displays validation errors for empty/invalid ICAO inputs and blocks navigation', async () => {
+    const getSpy = vi.spyOn(apiClient, 'get')
+    renderHome()
+
+    // Empty submit -> origin error
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar cartas' }))
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Informe o ICAO de origem (4 letras)'),
+      ).toBeTruthy()
+    })
+    expect(navigateMock).not.toHaveBeenCalled()
+    expect(getSpy).not.toHaveBeenCalled()
+
+    // Valid origin + invalid destination and alternate -> optional field errors
+    fireEvent.input(screen.getByLabelText(/DEP · Origem/i), {
+      target: { value: 'SBGR' },
+    })
+    fireEvent.input(screen.getByLabelText(/DEST · Opcional/i), {
+      target: { value: '12' },
+    })
+    fireEvent.input(screen.getByLabelText(/ALTN · Opcional/i), {
+      target: { value: 'SB1' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar cartas' }))
+
+    await waitFor(() => {
+      expect(screen.getAllByText('Código ICAO inválido (4 letras)')).toHaveLength(
+        2,
+      )
+    })
+    expect(navigateMock).not.toHaveBeenCalled()
+    expect(getSpy).not.toHaveBeenCalled()
+  })
+
+  it('fills the next empty field when origin was manually typed before clicking a recent chip', () => {
+    addRecentAirports([{ icao: 'SBGL', name: 'Galeão' }])
+    renderHome()
+
+    const originInput = screen.getByLabelText(/DEP · Origem/i) as HTMLInputElement
+    const destInput = screen.getByLabelText(/DEST · Opcional/i) as HTMLInputElement
+
+    fireEvent.focus(originInput)
+    fireEvent.input(originInput, { target: { value: 'SBGR' } })
+    fireEvent.click(screen.getByRole('button', { name: /SBGL/i }))
+
+    expect(originInput.value).toBe('SBGR')
+    expect(destInput.value).toBe('SBGL')
+  })
+})

@@ -1,0 +1,487 @@
+// @vitest-environment happy-dom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ThemeProvider } from '@/components/ThemeProvider'
+import { apiClient } from '@/lib/api/client'
+import type {
+  ChartsByTypeDto,
+  RotaerDto,
+  StandardResponseDto,
+} from '@/lib/api/types'
+import { clearRecentAirports, readRecentAirports } from '@/lib/recent-airports'
+import { ChartsWorkspace } from '@/components/charts/ChartsWorkspace'
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ children, ...props }: { children: ReactNode }) => (
+    <a {...props}>{children}</a>
+  ),
+}))
+
+vi.mock('@/components/charts/PdfChartViewer', () => ({
+  PdfChartViewer: ({ title }: { title: string }) => (
+    <div data-testid="pdf-viewer">{title}</div>
+  ),
+}))
+
+function createTestQueryClient() {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: false,
+      },
+    },
+  })
+}
+
+function renderCharts(
+  search: { origin?: string; destination?: string; alternate?: string },
+  queryClient = createTestQueryClient(),
+) {
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <ChartsWorkspace search={search} />
+      </ThemeProvider>
+    </QueryClientProvider>,
+  )
+}
+
+function makeChartsResponse(
+  icao: string,
+  results: number,
+  charts: ChartsByTypeDto = {
+    ADC: [
+      {
+        id: `${icao.toLowerCase()}-adc-1`,
+        icaoCode: icao,
+        type: 'ADC',
+        name: `AERODROME CHART — ${icao}`,
+        downloadurl: `/charts/view/${icao.toLowerCase()}-adc-1`,
+      },
+    ],
+  },
+): StandardResponseDto<ChartsByTypeDto> {
+  return {
+    success: true,
+    data: charts,
+    results,
+    error: null,
+    errorCode: 'Unknown',
+  }
+}
+
+function makeRotaerResponse(
+  icao: string,
+  name: string,
+  city: string,
+  state: string,
+): StandardResponseDto<RotaerDto> {
+  return {
+    success: true,
+    results: 1,
+    error: null,
+    errorCode: 'Unknown',
+    data: {
+      icaoCode: icao,
+      name,
+      city,
+      state,
+      elevationFt: 2461,
+      elevationM: 750,
+      utcOffset: '-3',
+      operationType: 'IFR',
+      category: 'INTL',
+      runways: [],
+      communications: [],
+    },
+  }
+}
+
+describe('ChartsWorkspace behaviors', () => {
+  beforeEach(() => {
+    clearRecentAirports()
+  })
+
+  afterEach(() => {
+    cleanup()
+    vi.restoreAllMocks()
+  })
+
+  it('disables search input and espécie select and renders skeletons while loading', () => {
+    vi.spyOn(apiClient, 'get').mockImplementation(
+      () => new Promise(() => undefined),
+    )
+
+    renderCharts({ origin: 'SBGR' })
+
+    const searchInput = screen.getByLabelText(
+      'Filtrar cartas por nome, pista ou fixo',
+    ) as HTMLInputElement
+    const speciesSelect = screen.getByRole('combobox') as HTMLSelectElement
+
+    expect(searchInput.disabled).toBe(true)
+    expect(speciesSelect.disabled).toBe(true)
+    expect(screen.getByLabelText('Carregando cartas')).toBeTruthy()
+    expect(screen.queryByRole('tablist', { name: 'Filtrar por Tipo' })).toBeNull()
+    expect(readRecentAirports()).toEqual([])
+  })
+
+  it('uses backend results directly without recalculating counts and saves aerodrome with ROTAER name once both endpoints succeed', async () => {
+    vi.spyOn(apiClient, 'get').mockImplementation(async (url, config) => {
+      const icao = (config?.params as { icaoCode?: string } | undefined)
+        ?.icaoCode
+      if (url === '/charts') {
+        // Deliberately pass results: 42 with only 1 chart item to verify no frontend count calculation
+        return { data: makeChartsResponse(icao ?? 'SBGR', 42) }
+      }
+      if (url === '/rotaer') {
+        const name = icao === 'SBGL' ? 'Galeão' : 'Guarulhos'
+        const city = icao === 'SBGL' ? 'Rio de Janeiro' : 'São Paulo'
+        const state = icao === 'SBGL' ? 'RJ' : 'SP'
+        return { data: makeRotaerResponse(icao ?? 'SBGR', name, city, state) }
+      }
+      throw new Error(`Unexpected URL: ${url}`)
+    })
+
+    renderCharts({ origin: 'SBGR', destination: 'SBGL' })
+
+    await waitFor(() => {
+      expect(screen.getByText('42 cartas')).toBeTruthy()
+    })
+
+    expect(screen.getByRole('tab', { name: 'Todos (42)' })).toBeTruthy()
+    expect(screen.getByText('Guarulhos · São Paulo/SP · Origem')).toBeTruthy()
+    const speciesOptions = Array.from(
+      (screen.getByRole('combobox') as HTMLSelectElement).options,
+    ).map((option) => option.value)
+    expect(speciesOptions).toEqual(['IFR', 'VFR', 'ROTA'])
+
+    await waitFor(() => {
+      expect(readRecentAirports()).toEqual([
+        { icao: 'SBGR', name: 'Guarulhos' },
+      ])
+    })
+
+    // Clicking the Destino tab loads SBGL and prepends it to recent aerodromes
+    fireEvent.click(screen.getByRole('tab', { name: /SBGL · Destino/i }))
+
+    await waitFor(() => {
+      expect(readRecentAirports()).toEqual([
+        { icao: 'SBGL', name: 'Galeão' },
+        { icao: 'SBGR', name: 'Guarulhos' },
+      ])
+    })
+  })
+
+  it('shows Limpar filtros without Nova busca in the empty state when backend returns results: 0', async () => {
+    vi.spyOn(apiClient, 'get').mockImplementation(async (url) => {
+      if (url === '/charts') {
+        return { data: makeChartsResponse('SBGR', 0, {}) }
+      }
+      return {
+        data: makeRotaerResponse('SBGR', 'Guarulhos', 'São Paulo', 'SP'),
+      }
+    })
+
+    renderCharts({ origin: 'SBGR' })
+
+    await waitFor(() => {
+      expect(screen.getByText('Nenhuma carta encontrada')).toBeTruthy()
+    })
+
+    const emptySection = screen.getByLabelText('Nenhuma carta encontrada')
+    expect(emptySection.textContent).toContain('Limpar filtros')
+    expect(emptySection.textContent).not.toContain('Nova busca')
+  })
+
+  it('surfaces backend error messages in the error state and refetches on retry', async () => {
+    const axiosError = Object.assign(new Error('Request failed'), {
+      isAxiosError: true,
+      response: {
+        data: {
+          success: false,
+          data: null,
+          results: 0,
+          error: 'Aeródromo não encontrado na AISWEB.',
+          errorCode: 'NotFound',
+        },
+      },
+    })
+
+    const getSpy = vi
+      .spyOn(apiClient, 'get')
+      .mockRejectedValueOnce(axiosError)
+      .mockRejectedValueOnce(axiosError)
+      .mockImplementation(async (url) => {
+        if (url === '/charts') {
+          return { data: makeChartsResponse('SBGR', 1) }
+        }
+        return {
+          data: makeRotaerResponse('SBGR', 'Guarulhos', 'São Paulo', 'SP'),
+        }
+      })
+
+    renderCharts({ origin: 'SBGR' })
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Aeródromo não encontrado na AISWEB.'),
+      ).toBeTruthy()
+    })
+
+    expect(readRecentAirports()).toEqual([])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }))
+
+    await waitFor(() => {
+      expect(screen.getByText('1 carta')).toBeTruthy()
+    })
+
+    expect(getSpy.mock.calls.length).toBeGreaterThanOrEqual(4)
+  })
+
+  it('filters charts by searchbar query and Tipo pills, showing the no-match message when empty', async () => {
+    const multiCharts: ChartsByTypeDto = {
+      ADC: [
+        {
+          id: 'sbgr-adc-1',
+          icaoCode: 'SBGR',
+          type: 'ADC',
+          name: 'AERODROME CHART — GUARULHOS',
+          downloadurl: '/charts/view/sbgr-adc-1',
+        },
+      ],
+      IAC: [
+        {
+          id: 'sbgr-iac-1',
+          icaoCode: 'SBGR',
+          type: 'IAC',
+          name: 'ILS Z RWY 10R',
+          downloadurl: '/charts/view/sbgr-iac-1',
+        },
+      ],
+      SID: [
+        {
+          id: 'sbgr-sid-1',
+          icaoCode: 'SBGR',
+          type: 'SID',
+          name: 'RNAV PUKRO 1A',
+          downloadurl: '/charts/view/sbgr-sid-1',
+        },
+      ],
+    }
+
+    vi.spyOn(apiClient, 'get').mockImplementation(async (url) => {
+      if (url === '/charts') {
+        return { data: makeChartsResponse('SBGR', 3, multiCharts) }
+      }
+      return {
+        data: makeRotaerResponse('SBGR', 'Guarulhos', 'São Paulo', 'SP'),
+      }
+    })
+
+    renderCharts({ origin: 'SBGR' })
+
+    await waitFor(() => {
+      expect(screen.getByText('3 exibidas')).toBeTruthy()
+    })
+
+    // Filter via searchbar
+    const searchInput = screen.getByLabelText(
+      'Filtrar cartas por nome, pista ou fixo',
+    )
+    fireEvent.change(searchInput, { target: { value: 'PUKRO' } })
+
+    expect(screen.getByText('1 exibida')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^RNAV PUKRO 1A/i })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^ILS Z RWY 10R/i })).toBeNull()
+
+    // Non-matching search shows filtered empty copy
+    fireEvent.change(searchInput, { target: { value: 'ZZZZZ' } })
+    expect(screen.getByText('0 exibidas')).toBeTruthy()
+    expect(
+      screen.getByText('Nenhuma carta corresponde a este filtro.'),
+    ).toBeTruthy()
+
+    // Clear search and filter by Tipo pill
+    fireEvent.change(searchInput, { target: { value: '' } })
+    fireEvent.click(screen.getByRole('tab', { name: 'IAC (1)' }))
+
+    expect(screen.getByText('1 exibida')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^ILS Z RWY 10R/i })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^RNAV PUKRO 1A/i })).toBeNull()
+
+    // Reset via Todos pill
+    fireEvent.click(screen.getByRole('tab', { name: 'Todos (3)' }))
+    expect(screen.getByText('3 exibidas')).toBeTruthy()
+  })
+
+  it('fetches new espécie on select change and recovers to IFR via Limpar filtros when empty', async () => {
+    const getSpy = vi.spyOn(apiClient, 'get').mockImplementation(async (url, config) => {
+      const params = config?.params as { especie?: string } | undefined
+      if (url === '/charts') {
+        if (params?.especie === 'VFR') {
+          return { data: makeChartsResponse('SBGR', 0, {}) }
+        }
+        return { data: makeChartsResponse('SBGR', 1) }
+      }
+      return {
+        data: makeRotaerResponse('SBGR', 'Guarulhos', 'São Paulo', 'SP'),
+      }
+    })
+
+    renderCharts({ origin: 'SBGR' })
+
+    await waitFor(() => {
+      expect(screen.getByText('1 carta')).toBeTruthy()
+    })
+
+    const speciesSelect = screen.getByRole('combobox') as HTMLSelectElement
+    fireEvent.change(speciesSelect, { target: { value: 'VFR' } })
+
+    await waitFor(() => {
+      expect(screen.getByText('Nenhuma carta encontrada')).toBeTruthy()
+    })
+
+    expect(getSpy).toHaveBeenCalledWith(
+      '/charts',
+      expect.objectContaining({
+        params: { icaoCode: 'SBGR', especie: 'VFR' },
+      }),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }))
+
+    await waitFor(() => {
+      expect(screen.getByText('1 carta')).toBeTruthy()
+    })
+    expect(speciesSelect.value).toBe('IFR')
+  })
+
+  it('still renders charts when /rotaer fails, falls back subtitle to role, and does not save to recent aerodromes', async () => {
+    vi.spyOn(apiClient, 'get').mockImplementation(async (url) => {
+      if (url === '/charts') {
+        return { data: makeChartsResponse('SBGR', 1) }
+      }
+      throw new Error('ROTAER unavailable')
+    })
+
+    renderCharts({ origin: 'SBGR' })
+
+    await waitFor(() => {
+      expect(screen.getByText('1 carta')).toBeTruthy()
+    })
+
+    expect(screen.getByText('Origem')).toBeTruthy()
+    expect(readRecentAirports()).toEqual([])
+  })
+
+  it('pins and unpins charts in Pasta de Voo and shows empty binder guidance when none are pinned', async () => {
+    vi.spyOn(apiClient, 'get').mockImplementation(async (url) => {
+      if (url === '/charts') {
+        return { data: makeChartsResponse('SBGR', 1) }
+      }
+      return {
+        data: makeRotaerResponse('SBGR', 'Guarulhos', 'São Paulo', 'SP'),
+      }
+    })
+
+    renderCharts({ origin: 'SBGR' })
+
+    await waitFor(() => {
+      expect(screen.getByText('1 carta')).toBeTruthy()
+    })
+
+    expect(screen.getByRole('tab', { name: /Pasta de Voo \(0\)/i })).toBeTruthy()
+
+    // Pin chart from master list
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Fixar AERODROME CHART — SBGR na Pasta de Voo',
+      }),
+    )
+
+    expect(screen.getByRole('tab', { name: /Pasta de Voo \(1\)/i })).toBeTruthy()
+
+    // Open Pasta de Voo tab and verify chart is shown
+    fireEvent.click(screen.getByRole('tab', { name: /Pasta de Voo \(1\)/i }))
+    expect(screen.getByText('1 fixada')).toBeTruthy()
+    expect(
+      screen.getByRole('button', { name: /^AERODROME CHART — SBGR/i }),
+    ).toBeTruthy()
+
+    // Unpin -> shows empty binder guidance
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Remover AERODROME CHART — SBGR da Pasta de Voo',
+      }),
+    )
+    expect(screen.getByText('0 fixadas')).toBeTruthy()
+    expect(
+      screen.getByText(/Nenhuma carta fixada ainda/i),
+    ).toBeTruthy()
+  })
+
+  it('adds an airport via AddAirportPopover, saves it to recents once loaded, and keeps recents intact when removing its tab', async () => {
+    vi.spyOn(apiClient, 'get').mockImplementation(async (url, config) => {
+      const icao =
+        (config?.params as { icaoCode?: string } | undefined)?.icaoCode ??
+        'SBGR'
+      if (url === '/charts') {
+        return { data: makeChartsResponse(icao, 1) }
+      }
+      const name = icao === 'SBKP' ? 'Viracopos' : 'Guarulhos'
+      const city = icao === 'SBKP' ? 'Campinas' : 'São Paulo'
+      return { data: makeRotaerResponse(icao, name, city, 'SP') }
+    })
+
+    renderCharts({ origin: 'SBGR' })
+
+    await waitFor(() => {
+      expect(readRecentAirports()).toEqual([
+        { icao: 'SBGR', name: 'Guarulhos' },
+      ])
+    })
+
+    // Origem cannot be removed
+    expect(screen.queryByRole('button', { name: /Remover SBGR/i })).toBeNull()
+
+    // Add SBKP as Destino via AddAirportPopover
+    fireEvent.click(screen.getByRole('button', { name: /Adicionar aeródromo/i }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Destino' }))
+    fireEvent.input(screen.getByLabelText(/Código ICAO/i), {
+      target: { value: 'sbkp' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('tab', { name: /SBKP · Destino/i })).toBeTruthy()
+      expect(readRecentAirports()).toEqual([
+        { icao: 'SBKP', name: 'Viracopos' },
+        { icao: 'SBGR', name: 'Guarulhos' },
+      ])
+    })
+
+    // Pin SBKP's chart, then remove SBKP tab -> pinned chart is cleared, tab is gone, recents remain (add-only)
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Fixar AERODROME CHART — SBKP na Pasta de Voo',
+      }),
+    )
+    expect(screen.getByRole('tab', { name: /Pasta de Voo \(1\)/i })).toBeTruthy()
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Remover SBKP (Destino)' }),
+    )
+
+    expect(screen.queryByRole('tab', { name: /SBKP · Destino/i })).toBeNull()
+    expect(screen.getByRole('tab', { name: /Pasta de Voo \(0\)/i })).toBeTruthy()
+    // SBKP stays in recents (add-only), while SBGR becomes top again when fallback tab activates
+    expect(readRecentAirports()).toEqual([
+      { icao: 'SBGR', name: 'Guarulhos' },
+      { icao: 'SBKP', name: 'Viracopos' },
+    ])
+  })
+})
