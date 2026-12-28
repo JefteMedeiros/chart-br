@@ -1,111 +1,249 @@
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/jetbrains-mono/500.css";
+@import "@fontsource/jetbrains-mono/600.css";
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  color-scheme: light;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  /* Superfícies */
+  --bg-canvas: #F6F5F0;
+  --bg-surface: #FDFCF9;
+  --bg-surface-subtle: #ECEAE2;
+  --bg-pdf-stage: #E4E1D7;
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  /* Bordas */
+  --border-subtle: #E2DFD5;
+  --border-strong: #C9C5B8;
 
-  @media (max-width: 1024px) {
-    font-size: 16px;
+  /* Texto */
+  --text-primary: #17191E;
+  --text-secondary: #525763;
+  --text-muted: #818694;
+
+  /* Acentos e Estados */
+  --accent-primary: #1B4D89;
+  --accent-primary-hover: #143C6C;
+  --accent-primary-soft: #EBF1F8;
+  --accent-on-primary: #FDFCF9;
+
+  --accent-fav: #C26D0A;
+  --accent-fav-soft: #FEF3C7;
+
+  --status-success: #157347;
+  --status-danger: #B91C1C;
+
+  /* Categorias de Cartas Aeronáuticas */
+  --cat-ground: #475569; /* ADC, PDC, GMC */
+  --cat-sid: #0F766E;    /* SID */
+  --cat-star: #4338CA;   /* STAR */
+  --cat-iac: #B45309;    /* IAC, VAC */
+  --cat-area: #1D4ED8;   /* ARC, ERC */
+
+  /* Elevação */
+  --shadow-card: 0 1px 2px rgba(23, 25, 30, 0.05), 0 4px 12px rgba(23, 25, 30, 0.04);
+  --shadow-floating: 0 8px 24px -4px rgba(23, 25, 30, 0.10), 0 2px 6px rgba(23, 25, 30, 0.05);
+
+  /* Foco e Motion */
+  --focus-ring: 0 0 0 3px var(--accent-primary-soft);
+  --ease-avionics: cubic-bezier(0.2, 0, 0, 1);
+  --duration-fast: 140ms;
+
+  /* Compatibilidade UIAble / shadcn (aliases para tokens Avionics Editorial) */
+  --radius: 0.5rem;
+  --background: var(--bg-canvas);
+  --foreground: var(--text-primary);
+  --card: var(--bg-surface);
+  --card-foreground: var(--text-primary);
+  --popover: var(--bg-surface);
+  --popover-foreground: var(--text-primary);
+  --primary: var(--accent-primary);
+  --primary-600: var(--accent-primary-hover);
+  --primary-foreground: var(--accent-on-primary);
+  --secondary: var(--bg-surface-subtle);
+  --secondary-foreground: var(--text-primary);
+  --muted: var(--bg-surface-subtle);
+  --muted-foreground: var(--text-secondary);
+  --accent: var(--accent-primary-soft);
+  --accent-foreground: var(--accent-primary);
+  --destructive: var(--status-danger);
+  --destructive-foreground: var(--accent-on-primary);
+  --border: var(--border-subtle);
+  --input: var(--bg-surface);
+  --ring: var(--accent-primary);
+  --chart-1: var(--cat-area);
+  --chart-2: var(--cat-sid);
+  --chart-3: var(--cat-star);
+  --chart-4: var(--cat-iac);
+  --chart-5: var(--cat-ground);
+  --sidebar: var(--bg-surface);
+  --sidebar-foreground: var(--text-primary);
+  --sidebar-primary: var(--accent-primary);
+  --sidebar-primary-foreground: var(--accent-on-primary);
+  --sidebar-accent: var(--accent-primary-soft);
+  --sidebar-accent-foreground: var(--accent-primary);
+  --sidebar-border: var(--border-subtle);
+  --sidebar-ring: var(--accent-primary);
+}
+
+.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-canvas: #111317;
+  --bg-surface: #181B21;
+  --bg-surface-subtle: #21252E;
+  --bg-pdf-stage: #0B0D10;
+
+  --border-subtle: #262B35;
+  --border-strong: #384050;
+
+  --text-primary: #F2F1EC;
+  --text-secondary: #9CA3AF;
+  --text-muted: #6B7280;
+
+  --accent-primary: #5B9BF5;
+  --accent-primary-hover: #7AB0FA;
+  --accent-primary-soft: rgba(91, 155, 245, 0.14);
+  --accent-on-primary: #0D1117;
+
+  --accent-fav: #F59E0B;
+  --accent-fav-soft: rgba(245, 158, 11, 0.14);
+
+  --status-success: #34D399;
+  --status-danger: #F87171;
+
+  --cat-ground: #94A3B8;
+  --cat-sid: #2DD4BF;
+  --cat-star: #818CF8;
+  --cat-iac: #FB923C;
+  --cat-area: #60A5FA;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-floating: 0 12px 28px -4px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border-strong);
+}
+
+@theme inline {
+  /* Tipografia */
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Superfícies Avionics Editorial (bg-*) */
+  --background-color-canvas: var(--bg-canvas);
+  --background-color-surface: var(--bg-surface);
+  --background-color-surface-subtle: var(--bg-surface-subtle);
+  --background-color-pdf-stage: var(--bg-pdf-stage);
+  --background-color-input: var(--input);
+
+  /* Bordas Avionics Editorial (border-*) */
+  --border-color-subtle: var(--border-subtle);
+  --border-color-strong: var(--border-strong);
+  --border-color-input: var(--border-strong);
+
+  /* Texto Avionics Editorial (text-*) */
+  --text-color-primary: var(--text-primary);
+  --text-color-secondary: var(--text-secondary);
+  --text-color-muted: var(--text-muted);
+
+  /* Acentos, Estados e Categorias Avionics Editorial */
+  --color-accent-primary: var(--accent-primary);
+  --color-accent-primary-hover: var(--accent-primary-hover);
+  --color-accent-primary-soft: var(--accent-primary-soft);
+  --color-accent-on-primary: var(--accent-on-primary);
+
+  --color-accent-fav: var(--accent-fav);
+  --color-accent-fav-soft: var(--accent-fav-soft);
+
+  --color-status-success: var(--status-success);
+  --color-status-danger: var(--status-danger);
+
+  --color-cat-ground: var(--cat-ground);
+  --color-cat-sid: var(--cat-sid);
+  --color-cat-star: var(--cat-star);
+  --color-cat-iac: var(--cat-iac);
+  --color-cat-area: var(--cat-area);
+
+  /* Compatibilidade UIAble / shadcn */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-600: var(--primary-600);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Raio */
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  /* Foco */
+  --shadow-focus-ring: var(--focus-ring);
+
+  /* Motion */
+  --transition-duration-fast: var(--duration-fast);
+  --default-transition-duration: var(--duration-fast);
+  --default-transition-timing-function: var(--ease-avionics);
+}
+
+@layer base {
+  html {
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply font-sans bg-canvas text-primary antialiased;
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
+@utility shadow-card {
+  box-shadow: var(--shadow-card);
 }
 
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
+@utility shadow-floating {
+  box-shadow: var(--shadow-floating);
 }
 
-body {
-  margin: 0;
+@utility ease-avionics {
+  transition-timing-function: var(--ease-avionics);
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+@utility tabular-data {
+  font-variant-numeric: tabular-nums;
 }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
-}
-
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-}
-
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+@utility focus-ring-avionics {
+  box-shadow: var(--focus-ring);
 }
