@@ -1,8 +1,43 @@
-## chart-br ##
+# Chart BR
 
-Chart BR é um projeto pensado em utilizar a distribuição gratuita de cartas da plataforma AISWEB para uso em simuladores de voo. O objetivo é que dentro do próprio simulador, o usuário tenha acesso as cartas e informações meteorológicas necessárias para o voo, sem a necessidade de acesso ao navegador fora do simulador.
+Chart BR é um projeto pensado para utilizar a distribuição gratuita de cartas da plataforma AISWEB em simuladores de voo. O objetivo é que o usuário tenha acesso às cartas aeronáuticas e informações meteorológicas (METAR/TAF) necessárias para o voo de forma rápida e integrada.
 
-Outras funcionalidades deverão existir no escopo deste projeto, como a localização da aeronave aparecendo em tempo real nas cartas, com base em informações do SDK do simulador e referenciamento nas próprias cartas.
+Outras funcionalidades deverão existir no escopo deste projeto, como a localização da aeronave aparecendo em tempo real nas cartas, com base em informações do SDK do simulador e georreferenciamento nas próprias cartas.
+
+## Estrutura do repositório
+
+- `apps/backend/` — API minimal em .NET 10 responsável pela integração com a AISWEB (`GET /charts`, `GET /charts/view/{token}` e `GET /metar`).
+- `apps/web/` — Interface web construída com React 19, TypeScript, Vite, Tailwind CSS v4, TanStack Router, React Hook Form, Zod, Base UI e Hugeicons.
+
+## Executando localmente
+
+### Backend (`apps/backend`)
+
+Requer o [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) e credenciais da AISWEB configuradas via user secrets ou variáveis de ambiente (`AiswebOptions__ApiKey` e `AiswebOptions__ApiPass`, veja `apps/backend/.env.example`):
+
+```bash
+cd apps/backend
+dotnet restore
+dotnet run --launch-profile https
+```
+
+Em desenvolvimento, a API sobe em `https://localhost:7113` com OpenAPI e Scalar habilitados. Consulte `apps/backend/DEPLOYMENT.md` para instruções de deploy com Docker.
+
+### Frontend (`apps/web`)
+
+Requer Node.js e `pnpm`:
+
+```bash
+cd apps/web
+pnpm install
+pnpm dev
+```
+
+Comandos úteis no frontend:
+
+- `pnpm build` — checagem de tipos (`tsc -b`) e build de produção.
+- `pnpm lint` — validação com ESLint.
+- `pnpm preview` — pré-visualização do build de produção.
 
 ## Credenciais da AISWEB
 
