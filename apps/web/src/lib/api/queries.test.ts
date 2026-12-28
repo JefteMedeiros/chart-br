@@ -5,10 +5,12 @@ import {
   CHART_SPECIES_OPTIONS,
   chartsQueryOptions,
   DEFAULT_CHART_SPECIES,
+  metarQueryOptions,
   rotaerQueryOptions,
 } from '@/lib/api/queries'
 import type {
   ChartsByTypeDto,
+  MetarDto,
   RotaerDto,
   StandardResponseDto,
 } from '@/lib/api/types'
@@ -103,9 +105,42 @@ describe('api client and query options', () => {
     expect(result).toEqual(responseBody)
   })
 
+  it('queries /metar via Axios with normalized ICAO and preserves backend results and optional TAF', async () => {
+    const responseBody: StandardResponseDto<MetarDto> = {
+      success: true,
+      results: 1,
+      error: null,
+      errorCode: 'Unknown',
+      data: {
+        loc: 'SBGR',
+        metar: 'SBGR 282000Z 14012KT 9999 FEW035 26/16 Q1018',
+        taf: 'TAF SBGR 281730Z 2818/2924 14010KT 9999 SCT030',
+      },
+    }
+
+    const getSpy = vi
+      .spyOn(apiClient, 'get')
+      .mockResolvedValue({ data: responseBody })
+
+    const queryClient = new QueryClient()
+    const options = metarQueryOptions(' sbgr ')
+    const result = await queryClient.fetchQuery(options)
+
+    expect(options.queryKey).toEqual(['metar', 'SBGR'])
+    expect(getSpy).toHaveBeenCalledWith(
+      '/metar',
+      expect.objectContaining({
+        params: { icaoCode: 'SBGR' },
+      }),
+    )
+    expect(result).toEqual(responseBody)
+  })
+
   it('disables queries for invalid ICAO codes', () => {
     expect(chartsQueryOptions('').enabled).toBe(false)
     expect(chartsQueryOptions('SB1').enabled).toBe(false)
     expect(rotaerQueryOptions('').enabled).toBe(false)
+    expect(metarQueryOptions('').enabled).toBe(false)
+    expect(metarQueryOptions('1234').enabled).toBe(false)
   })
 })
