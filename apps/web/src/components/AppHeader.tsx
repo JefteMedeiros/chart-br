@@ -1,15 +1,32 @@
 import { Link } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { cn } from '@/lib/utils'
 
 const WORDMARK_GROUPS = [
   ['C', 'H', 'A', 'R', 'T'],
   ['B', 'R'],
 ] as const
 
-export function AppHeader() {
+interface AppHeaderProps {
+  maxWidth?: '5xl' | '6xl'
+  leftOfThemeToggle?: ReactNode
+  rightOfThemeToggle?: ReactNode
+}
+
+export function AppHeader({
+  maxWidth = '5xl',
+  leftOfThemeToggle,
+  rightOfThemeToggle,
+}: AppHeaderProps) {
   return (
-    <header className="h-14 border-b border-subtle bg-surface transition-colors">
-      <div className="mx-auto flex h-full max-w-5xl items-center justify-between gap-4 px-5 sm:px-8">
+    <header className="min-h-14 border-b border-subtle bg-surface transition-colors">
+      <div
+        className={cn(
+          'mx-auto flex min-h-14 flex-wrap items-center justify-between gap-3 px-5 py-2 sm:px-8',
+          maxWidth === '6xl' ? 'max-w-6xl' : 'max-w-5xl',
+        )}
+      >
         <Link
           to="/"
           aria-label="Chart BR"
@@ -36,7 +53,11 @@ export function AppHeader() {
           </span>
         </Link>
 
-        <ThemeToggle />
+        <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+          {leftOfThemeToggle}
+          <ThemeToggle />
+          {rightOfThemeToggle}
+        </div>
       </div>
     </header>
   )

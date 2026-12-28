@@ -6,7 +6,7 @@ import {
   Route02Icon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -42,20 +42,14 @@ const flightRouteSchema = z.object({
 
 type FlightRouteFormValues = z.infer<typeof flightRouteSchema>
 
-interface SelectedRoute {
-  origin: string
-  destination?: string
-  alternate?: string
-}
-
 export const Route = createFileRoute('/')({
   component: HomeRoute,
 })
 
 function HomeRoute() {
+  const navigate = useNavigate()
   const [recentAirports, setRecentAirports] =
     useState<RecentAirport[]>(readRecentAirports)
-  const [selectedRoute, setSelectedRoute] = useState<SelectedRoute | null>(null)
 
   const {
     register,
@@ -73,19 +67,22 @@ function HomeRoute() {
     },
   })
 
-  const openRoute = (route: SelectedRoute) => {
-    const icaos = [route.origin, route.destination, route.alternate].filter(
+  const onSubmit = (data: FlightRouteFormValues) => {
+    const origin = data.origin
+    const destination = data.destination || undefined
+    const alternate = data.alternate || undefined
+    const icaos = [origin, destination, alternate].filter(
       (code): code is string => Boolean(code),
     )
-    setRecentAirports((current) => saveRecentAirports(current, icaos))
-    setSelectedRoute(route)
-  }
 
-  const onSubmit = (data: FlightRouteFormValues) => {
-    openRoute({
-      origin: data.origin,
-      destination: data.destination || undefined,
-      alternate: data.alternate || undefined,
+    setRecentAirports((current) => saveRecentAirports(current, icaos))
+    void navigate({
+      to: '/charts',
+      search: {
+        origin,
+        destination,
+        alternate,
+      },
     })
   }
 
@@ -95,7 +92,6 @@ function HomeRoute() {
       destination: '',
       alternate: '',
     })
-    setSelectedRoute(null)
     setFocus('origin')
   }
 
@@ -280,24 +276,6 @@ function HomeRoute() {
 
             {/* Primary Actions */}
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-subtle pt-4">
-              {selectedRoute ? (
-                <p
-                  role="status"
-                  className="mr-auto text-xs text-secondary"
-                >
-                  Selecionado:{' '}
-                  <span className="font-mono tabular-data font-semibold text-primary">
-                    {selectedRoute.origin}
-                    {selectedRoute.destination
-                      ? ` → ${selectedRoute.destination}`
-                      : ''}
-                    {selectedRoute.alternate
-                      ? ` · ALTN ${selectedRoute.alternate}`
-                      : ''}
-                  </span>
-                </p>
-              ) : null}
-
               <button
                 type="button"
                 onClick={handleClear}

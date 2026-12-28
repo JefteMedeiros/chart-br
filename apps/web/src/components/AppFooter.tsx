@@ -1,12 +1,22 @@
 import { GithubIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
+import { cn } from '@/lib/utils'
 
 const GITHUB_REPO_URL = 'https://github.com/JefteMedeiros/chart-br'
 
-export function AppFooter() {
+interface AppFooterProps {
+  maxWidth?: '5xl' | '6xl'
+}
+
+export function AppFooter({ maxWidth = '5xl' }: AppFooterProps) {
   return (
     <footer className="border-t border-subtle bg-surface/60 transition-colors">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-4 text-xs text-muted sm:px-8">
+      <div
+        className={cn(
+          'mx-auto flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-xs text-muted sm:px-8',
+          maxWidth === '6xl' ? 'max-w-6xl' : 'max-w-5xl',
+        )}
+      >
         <span>Chart BR · Uso não comercial para simuladores de voo</span>
         <a
           href={GITHUB_REPO_URL}
