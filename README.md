@@ -6,8 +6,8 @@ Outras funcionalidades deverão existir no escopo deste projeto, como a localiza
 
 ## Estrutura do repositório
 
-- `apps/backend/` — API minimal em .NET 10 responsável pela integração com a AISWEB (`GET /charts`, `GET /charts/view/{token}` e `GET /metar`).
-- `apps/web/` — Interface web construída com React 19, TypeScript, Vite, Tailwind CSS v4, TanStack Router, React Hook Form, Zod, Base UI e Hugeicons.
+- `apps/backend/` — API minimal em .NET 10 responsável pela integração com a AISWEB (`GET /charts`, `GET /charts/view/{id}`, `GET /rotaer` e `GET /metar`).
+- `apps/web/` — Interface web construída com React 19, TypeScript, Vite, Tailwind CSS v4, TanStack Router, TanStack Query, Axios, React Hook Form, Zod, Base UI, Hugeicons, PDF.js e Vitest.
 
 ## Executando localmente
 
@@ -21,20 +21,22 @@ dotnet restore
 dotnet run --launch-profile https
 ```
 
-Em desenvolvimento, a API sobe em `https://localhost:7113` com OpenAPI e Scalar habilitados. Consulte `apps/backend/DEPLOYMENT.md` para instruções de deploy com Docker.
+Em desenvolvimento, a API sobe em `https://localhost:7113` (e `http://localhost:5118`) com OpenAPI e Scalar habilitados. Consulte `apps/backend/DEPLOYMENT.md` para instruções de deploy com Docker.
 
 ### Frontend (`apps/web`)
 
-Requer Node.js e `pnpm`:
+Requer Node.js e `pnpm`. Crie um arquivo `apps/web/.env` a partir de `apps/web/.env.example` definindo `VITE_API_BASE_URL` com a URL local da API:
 
 ```bash
 cd apps/web
+cp .env.example .env
 pnpm install
 pnpm dev
 ```
 
 Comandos úteis no frontend:
 
+- `pnpm test` — execução dos testes unitários e de componentes com Vitest.
 - `pnpm build` — checagem de tipos (`tsc -b`) e build de produção.
 - `pnpm lint` — validação com ESLint.
 - `pnpm preview` — pré-visualização do build de produção.

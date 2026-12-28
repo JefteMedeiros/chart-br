@@ -5,7 +5,7 @@
 This is the React 19 + TypeScript + Vite 8 + Tailwind CSS v4 frontend for Chart BR (`apps/web/`).
 
 - `src/routes/`: Thin file-based TanStack Router routes (`__root.tsx`, `index.tsx`, `charts.tsx`). Route files must export **only** `Route` so `@tanstack/router-plugin` auto code-splitting works without warnings. Route tree is generated into `src/routeTree.gen.ts` — **never edit `src/routeTree.gen.ts` manually**.
-- `src/components/`: Shared layout (`AppHeader.tsx`, `AppFooter.tsx`, `ThemeProvider.tsx`, `ThemeToggle.tsx`) and feature folders (`home/`, `charts/`). Split large pages into focused subcomponents and pure helper modules rather than monolithic files.
+- `src/components/`: Shared layout (`AppHeader.tsx`, `AppFooter.tsx`, `ThemeProvider.tsx`, `ThemeToggle.tsx`), reusable UI primitives (`ui/`), and feature folders (`home/`, `charts/`, with workspace state managed via `ChartsWorkspaceProvider` / `useChartsWorkspace`). Split large pages into focused subcomponents and pure helper modules rather than monolithic files.
 - `src/lib/`: Utilities, storage helpers (`theme.ts`, `recent-airports.ts`, `query-client.ts`, `utils.ts`), and the typed API layer (`src/lib/api/types.ts`, `client.ts`, `queries.ts`).
 - `src/__tests__/`: Component and route-behavior tests (never put `*.test.tsx` inside `src/routes/`, which the router plugin scans). Pure library tests live alongside their module (`src/lib/**/*.test.ts`).
 - `src/index.css`: Avionics Editorial design system tokens (light/dark), font imports, and custom Tailwind v4 utilities.
@@ -37,7 +37,7 @@ Use `pnpm` (keep `pnpm-lock.yaml`; do not mix `npm` or `yarn` lockfiles).
   - `babel-plugin-react-compiler` is active in Vite. Avoid manual `useMemo`/`useCallback` unless required for a concrete effect or external-library identity boundary.
   - Use React Hook Form with Zod (`@hookform/resolvers/zod`) and `useWatch` for reactive values.
   - **Gotcha:** When calling `reset(...)` on mounted forms under React Compiler, always pass `{ keepFieldsRef: true }` so DOM inputs stay synced (React Compiler memoizes `register(...)` and uncontrolled `<input>` elements).
-- **UI & Icons:** Prefer Base UI primitives (`@base-ui/react`), shadcn/UIAble components (`@uiable`) when adopted, and Hugeicons (`@hugeicons/react` + `@hugeicons/core-free-icons`).
+- **UI, Icons & PDF Viewer:** Prefer Base UI primitives (`@base-ui/react`), shadcn/UIAble components (`@uiable`) in `src/components/ui/`, and Hugeicons (`@hugeicons/react` + `@hugeicons/core-free-icons`). Aeronautical chart PDFs are rendered on canvas via `pdfjs-dist` (`PdfChartViewer.tsx`) using the Vite `?url` worker import (`pdfjs-dist/build/pdf.worker.min.mjs?url`).
 - Keep unused starter assets, dead exports, and empty directories out of `src/` and `public/`.
 
 ## Design System ("Avionics Editorial")

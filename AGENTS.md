@@ -15,10 +15,9 @@ Antigravity does not auto-load `AGENTS.md` files from subdirectories when opened
 
 ## Repository Structure
 
-- `apps/backend/` — .NET 10 minimal API exposing `GET /charts`, `GET /charts/view/{token}` (inline PDF proxy), `GET /rotaer`, and `GET /metar`.
+- `apps/backend/` — .NET 10 minimal API exposing `GET /charts`, `GET /charts/view/{id}` (inline PDF proxy), `GET /rotaer`, and `GET /metar`.
 - `apps/web/` — Web application using `pnpm` and the "Avionics Editorial" light/dark design system.
 - `.agents/skills/` — Project-specific agent skills (`wire-api-endpoint`, `web-testing-playbook`).
-- `screens/` — Local static HTML reference mockups (not part of the runtime build).
 
 ## Cross-App Contracts & Testing
 
