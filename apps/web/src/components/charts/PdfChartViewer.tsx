@@ -11,6 +11,7 @@ import * as pdfjsLib from 'pdfjs-dist'
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { useEffect, useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
@@ -207,12 +208,13 @@ export function PdfChartViewer({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-subtle bg-surface px-3 py-2">
         {/* Rotation Controls */}
         <div className="flex items-center gap-1">
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="icon-sm"
             onClick={onRotateLeft}
             title="Girar 90° à esquerda"
             aria-label="Girar carta 90° à esquerda"
-            className="inline-flex cursor-pointer items-center justify-center rounded-sm border border-subtle bg-surface p-1.5 text-secondary transition-colors hover:border-strong hover:bg-surface-subtle hover:text-primary focus-visible:outline-none focus-visible:shadow-focus-ring"
+            className="border-subtle text-secondary hover:border-strong hover:text-primary"
           >
             <HugeiconsIcon
               icon={RotateLeft01Icon}
@@ -220,13 +222,14 @@ export function PdfChartViewer({
               strokeWidth={1.8}
               aria-hidden="true"
             />
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="outline"
+            size="icon-sm"
             onClick={onRotateRight}
             title="Girar 90° à direita (paisagem)"
             aria-label="Girar carta 90° à direita"
-            className="inline-flex cursor-pointer items-center justify-center rounded-sm border border-subtle bg-surface p-1.5 text-secondary transition-colors hover:border-strong hover:bg-surface-subtle hover:text-primary focus-visible:outline-none focus-visible:shadow-focus-ring"
+            className="border-subtle text-secondary hover:border-strong hover:text-primary"
           >
             <HugeiconsIcon
               icon={RotateRight01Icon}
@@ -234,34 +237,36 @@ export function PdfChartViewer({
               strokeWidth={1.8}
               aria-hidden="true"
             />
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="ghost"
+            size="xs"
             onClick={onResetRotation}
             disabled={rotation === 0}
             title="Redefinir orientação (0°)"
             className={cn(
-              'rounded-sm border px-2 py-1 font-mono tabular-data text-xs leading-4 font-semibold tracking-[0.5px] transition-colors focus-visible:outline-none focus-visible:shadow-focus-ring',
+              'font-mono tabular-data font-semibold tracking-[0.5px]',
               rotation === 0
-                ? 'cursor-default border-transparent text-muted'
-                : 'cursor-pointer border-accent-primary/40 bg-accent-primary-soft text-accent-primary hover:border-accent-primary',
+                ? 'cursor-default border-transparent text-muted opacity-100'
+                : 'border-accent-primary/40 bg-accent-primary-soft text-accent-primary hover:border-accent-primary hover:bg-accent-primary-soft hover:text-accent-primary',
             )}
           >
             {rotation}°
-          </button>
+          </Button>
         </div>
 
         {/* Multi-page Controls */}
         {numPages > 1 ? (
           <div className="flex items-center gap-1">
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="icon-xs"
               onClick={() =>
                 setPageState({ url, page: Math.max(1, pageNumber - 1) })
               }
               disabled={pageNumber <= 1}
               aria-label="Página anterior"
-              className="inline-flex cursor-pointer items-center justify-center rounded-sm border border-subtle bg-surface p-1 text-secondary transition-colors hover:border-strong hover:bg-surface-subtle hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:shadow-focus-ring"
+              className="border-subtle text-secondary hover:border-strong hover:text-primary"
             >
               <HugeiconsIcon
                 icon={ArrowLeft01Icon}
@@ -269,18 +274,19 @@ export function PdfChartViewer({
                 strokeWidth={1.8}
                 aria-hidden="true"
               />
-            </button>
+            </Button>
             <span className="px-1.5 font-mono tabular-data text-xs leading-4 font-semibold text-secondary">
               {pageNumber} / {numPages}
             </span>
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="icon-xs"
               onClick={() =>
                 setPageState({ url, page: Math.min(numPages, pageNumber + 1) })
               }
               disabled={pageNumber >= numPages}
               aria-label="Próxima página"
-              className="inline-flex cursor-pointer items-center justify-center rounded-sm border border-subtle bg-surface p-1 text-secondary transition-colors hover:border-strong hover:bg-surface-subtle hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:shadow-focus-ring"
+              className="border-subtle text-secondary hover:border-strong hover:text-primary"
             >
               <HugeiconsIcon
                 icon={ArrowRight01Icon}
@@ -288,19 +294,20 @@ export function PdfChartViewer({
                 strokeWidth={1.8}
                 aria-hidden="true"
               />
-            </button>
+            </Button>
           </div>
         ) : null}
 
         {/* Zoom Controls */}
         <div className="flex items-center gap-1">
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="icon-sm"
             onClick={handleZoomOut}
             disabled={zoom <= MIN_ZOOM}
             title="Diminuir zoom"
             aria-label="Diminuir zoom"
-            className="inline-flex cursor-pointer items-center justify-center rounded-sm border border-subtle bg-surface p-1.5 text-secondary transition-colors hover:border-strong hover:bg-surface-subtle hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:shadow-focus-ring"
+            className="border-subtle text-secondary hover:border-strong hover:text-primary"
           >
             <HugeiconsIcon
               icon={MinusSignIcon}
@@ -308,22 +315,24 @@ export function PdfChartViewer({
               strokeWidth={1.8}
               aria-hidden="true"
             />
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="outline"
+            size="xs"
             onClick={handleResetZoom}
             title="Ajustar à largura (100%)"
-            className="min-w-12 cursor-pointer rounded-sm border border-subtle bg-surface px-2 py-1 font-mono tabular-data text-xs leading-4 font-semibold text-primary transition-colors hover:border-strong hover:bg-surface-subtle focus-visible:outline-none focus-visible:shadow-focus-ring"
+            className="min-w-12 border-subtle font-mono tabular-data font-semibold hover:border-strong"
           >
             {zoomPercent}%
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="outline"
+            size="icon-sm"
             onClick={handleZoomIn}
             disabled={zoom >= MAX_ZOOM}
             title="Aumentar zoom"
             aria-label="Aumentar zoom"
-            className="inline-flex cursor-pointer items-center justify-center rounded-sm border border-subtle bg-surface p-1.5 text-secondary transition-colors hover:border-strong hover:bg-surface-subtle hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:shadow-focus-ring"
+            className="border-subtle text-secondary hover:border-strong hover:text-primary"
           >
             <HugeiconsIcon
               icon={PlusSignIcon}
@@ -331,7 +340,7 @@ export function PdfChartViewer({
               strokeWidth={1.8}
               aria-hidden="true"
             />
-          </button>
+          </Button>
         </div>
       </div>
 

@@ -5,11 +5,20 @@ import {
   Minimize01Icon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   PdfChartViewer,
   type ChartRotation,
 } from '@/components/charts/PdfChartViewer'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import {
   getChartTipoBadgeClass,
   SAMPLE_CHART_PDF_URL,
@@ -24,7 +33,7 @@ interface ChartDetailPaneProps {
 }
 
 function stepRotation(current: ChartRotation, delta: 90 | -90): ChartRotation {
-  return (((current + delta) % 360) + 360) % 360 as ChartRotation
+  return ((((current + delta) % 360) + 360) % 360) as ChartRotation
 }
 
 export function ChartDetailPane({
@@ -36,27 +45,6 @@ export function ChartDetailPane({
   const [rotationsByChartId, setRotationsByChartId] = useState<
     Record<string, ChartRotation>
   >({})
-
-  useEffect(() => {
-    if (!isMaximized) {
-      return
-    }
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsMaximized(false)
-      }
-    }
-
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    window.addEventListener('keydown', handleKeyDown)
-
-    return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [isMaximized])
 
   if (!chart) {
     return (
@@ -95,32 +83,33 @@ export function ChartDetailPane({
         <div className="flex flex-col gap-2 border-b border-subtle pb-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-sm border border-subtle bg-surface-subtle px-2 py-1 font-mono tabular-data text-xs leading-4 font-semibold tracking-[0.65px] text-primary">
+              <Badge variant="secondary" className="px-2 py-1">
                 {chart.icaoCode}
-              </span>
-              <span
+              </Badge>
+              <Badge
                 className={cn(
-                  'rounded-sm border px-2 py-1 font-mono tabular-data text-xs leading-4 font-semibold tracking-[0.65px]',
+                  'px-2 py-1',
                   getChartTipoBadgeClass(chart.type),
                 )}
               >
                 {chart.type}
-              </span>
+              </Badge>
               <span className="font-mono tabular-data text-xs leading-4 font-semibold tracking-[0.65px] text-secondary">
                 {chart.meta}
               </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="xs"
                 onClick={() => onTogglePin(chart.id)}
                 aria-pressed={isPinned}
                 className={cn(
-                  'inline-flex cursor-pointer items-center gap-1 rounded-sm border px-2.5 py-1 text-xs leading-4 font-medium tracking-[0.2px] transition-colors focus-visible:outline-none focus-visible:shadow-focus-ring',
+                  'gap-1 px-2.5 tracking-[0.2px]',
                   isPinned
-                    ? 'border-accent-fav bg-accent-fav-soft text-accent-fav'
-                    : 'border-subtle bg-surface-subtle text-primary hover:border-accent-fav',
+                    ? 'border-accent-fav bg-accent-fav-soft text-accent-fav hover:border-accent-fav'
+                    : 'hover:border-accent-fav',
                 )}
               >
                 <HugeiconsIcon
@@ -130,12 +119,12 @@ export function ChartDetailPane({
                   aria-hidden="true"
                 />
                 <span>{isPinned ? 'Fixada' : 'Fixar'}</span>
-              </button>
+              </Button>
 
-              <button
-                type="button"
+              <Button
+                size="xs"
                 onClick={() => setIsMaximized(true)}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-sm border border-accent-primary bg-accent-primary px-2.5 py-1 text-xs leading-4 font-medium tracking-[0.2px] text-accent-on-primary transition-colors hover:border-accent-primary-hover hover:bg-accent-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+                className="gap-1 px-2.5 tracking-[0.2px]"
               >
                 <HugeiconsIcon
                   icon={Maximize01Icon}
@@ -144,7 +133,7 @@ export function ChartDetailPane({
                   aria-hidden="true"
                 />
                 <span>Maximizar PDF</span>
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -165,65 +154,56 @@ export function ChartDetailPane({
       </div>
 
       {/* Maximized PDF Dialog */}
-      {isMaximized ? (
-        <div
-          role="dialog"
-          aria-modal="true"
+      <Dialog open={isMaximized} onOpenChange={setIsMaximized}>
+        <DialogContent
+          showCloseButton={false}
           aria-label={pdfTitle}
-          onClick={() => setIsMaximized(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/85 p-3 backdrop-blur-xs sm:p-6"
+          className="h-[calc(100vh-1.5rem)] max-w-6xl sm:h-[calc(100vh-3rem)]"
         >
-          <div
-            onClick={(event) => event.stopPropagation()}
-            className="flex h-full w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-subtle bg-surface shadow-floating"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-subtle px-4 py-3">
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <span className="rounded-sm border border-subtle bg-surface-subtle px-2 py-0.5 font-mono tabular-data text-xs leading-4 font-semibold tracking-[0.65px] text-primary">
-                  {chart.icaoCode}
-                </span>
-                <span
-                  className={cn(
-                    'rounded-sm border px-2 py-0.5 font-mono tabular-data text-xs leading-4 font-semibold tracking-[0.65px]',
-                    getChartTipoBadgeClass(chart.type),
-                  )}
-                >
-                  {chart.type}
-                </span>
-                <span className="truncate text-sm font-semibold text-primary">
-                  {chart.name}
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setIsMaximized(false)}
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-sm border border-strong bg-surface px-3 py-1.5 text-xs leading-4 font-medium text-primary transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:shadow-focus-ring"
+          <DialogHeader>
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <Badge variant="secondary" className="px-2 py-0.5">
+                {chart.icaoCode}
+              </Badge>
+              <Badge
+                className={cn(
+                  'px-2 py-0.5',
+                  getChartTipoBadgeClass(chart.type),
+                )}
               >
-                <HugeiconsIcon
-                  icon={Minimize01Icon}
-                  size={15}
-                  strokeWidth={1.8}
-                  aria-hidden="true"
-                />
-                <span>Minimizar</span>
-              </button>
+                {chart.type}
+              </Badge>
+              <DialogTitle className="truncate">{chart.name}</DialogTitle>
             </div>
 
-            <div className="flex-1 overflow-hidden p-2">
-              <PdfChartViewer
-                url={pdfUrl}
-                title={`${pdfTitle} (Maximizado)`}
-                rotation={rotation}
-                onRotateLeft={() => handleRotate(-90)}
-                onRotateRight={() => handleRotate(90)}
-                onResetRotation={handleResetRotation}
-                className="h-full"
+            <DialogClose
+              render={
+                <Button variant="outline" size="sm" className="shrink-0" />
+              }
+            >
+              <HugeiconsIcon
+                icon={Minimize01Icon}
+                size={15}
+                strokeWidth={1.8}
+                aria-hidden="true"
               />
-            </div>
+              <span>Minimizar</span>
+            </DialogClose>
+          </DialogHeader>
+
+          <div className="flex-1 overflow-hidden p-2">
+            <PdfChartViewer
+              url={pdfUrl}
+              title={`${pdfTitle} (Maximizado)`}
+              rotation={rotation}
+              onRotateLeft={() => handleRotate(-90)}
+              onRotateRight={() => handleRotate(90)}
+              onResetRotation={handleResetRotation}
+              className="h-full"
+            />
           </div>
-        </div>
-      ) : null}
+        </DialogContent>
+      </Dialog>
     </>
   )
 }

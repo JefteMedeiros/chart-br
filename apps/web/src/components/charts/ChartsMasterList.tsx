@@ -3,10 +3,9 @@ import {
   BookmarkCheck02Icon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import {
-  getChartTipoBadgeClass,
-  type ChartItem,
-} from '@/lib/charts-mock'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { getChartTipoBadgeClass, type ChartItem } from '@/lib/charts-mock'
 import { cn } from '@/lib/utils'
 
 interface ChartsMasterListProps {
@@ -70,14 +69,9 @@ export function ChartsMasterList({
                     {chart.name}
                   </p>
                   <div className="mt-1 flex items-center gap-1.5">
-                    <span
-                      className={cn(
-                        'rounded-sm border px-1.5 py-0.5 font-mono tabular-data text-xs leading-4 font-semibold tracking-[0.65px]',
-                        getChartTipoBadgeClass(chart.type),
-                      )}
-                    >
+                    <Badge className={getChartTipoBadgeClass(chart.type)}>
                       {chart.type}
-                    </span>
+                    </Badge>
                     <span className="truncate font-mono tabular-data text-xs leading-4 font-semibold tracking-[0.65px] text-secondary">
                       {isBinderView ? `${chart.icaoCode} · ` : ''}
                       {chart.meta}
@@ -85,8 +79,9 @@ export function ChartsMasterList({
                   </div>
                 </button>
 
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
                   onClick={() => onTogglePin(chart.id)}
                   aria-pressed={isPinned}
                   aria-label={
@@ -95,9 +90,9 @@ export function ChartsMasterList({
                       : `Fixar ${chart.name} na Pasta de Voo`
                   }
                   className={cn(
-                    'shrink-0 cursor-pointer rounded-sm p-1 transition-colors focus-visible:outline-none focus-visible:shadow-focus-ring',
+                    'hover:bg-transparent',
                     isPinned
-                      ? 'text-accent-fav'
+                      ? 'text-accent-fav hover:text-accent-fav'
                       : 'text-secondary hover:text-accent-fav',
                   )}
                 >
@@ -107,7 +102,7 @@ export function ChartsMasterList({
                     strokeWidth={1.8}
                     aria-hidden="true"
                   />
-                </button>
+                </Button>
               </div>
             )
           })
