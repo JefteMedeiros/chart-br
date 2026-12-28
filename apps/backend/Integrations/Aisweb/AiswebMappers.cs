@@ -40,13 +40,23 @@ internal static class AiswebMappers
         var weather = root.Element("met")
             ?? throw new AiswebException(AiswebFailureKind.InvalidResponse, InvalidMetarMessage);
 
+        var metar = StripBulletinTerminator(weather.ReadRequired("metar", InvalidMetarMessage));
+        if (string.IsNullOrWhiteSpace(metar))
+            throw new AiswebException(AiswebFailureKind.InvalidResponse, InvalidMetarMessage);
+
+        var rawTaf = weather.ReadOptional("taf");
+        var taf = rawTaf is null ? null : StripBulletinTerminator(rawTaf);
+
         return new MetarDto
         {
             Loc = weather.ReadRequired("loc", InvalidMetarMessage),
-            Metar = weather.ReadRequired("metar", InvalidMetarMessage),
-            Taf = weather.ReadOptional("taf")
+            Metar = metar,
+            Taf = string.IsNullOrWhiteSpace(taf) ? null : taf
         };
     }
+
+    private static string StripBulletinTerminator(string bulletin) =>
+        bulletin.TrimEnd().TrimEnd('=').TrimEnd();
 
     public static RotaerDto MapRotaer(XElement root)
     {
