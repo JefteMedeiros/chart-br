@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace chart_br.Dtos;
 
 public class StandardResponseDto<T>
@@ -8,9 +10,12 @@ public class StandardResponseDto<T>
     public ResponseErrorCode ErrorCode { get; init; } = ResponseErrorCode.Unknown;
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum ResponseErrorCode
 {
     Unknown,
+    Validation,
+    NotFound,
     EmptyResponse,
     Communication,
     Timeout,

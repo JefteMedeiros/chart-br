@@ -19,25 +19,39 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
 
         if (exception is AiswebException aiswebException)
         {
-            (code, message) = aiswebException.Kind switch
+            (status, code, var defaultMessage) = aiswebException.Kind switch
             {
-                AiswebFailureKind.Communication => (ResponseErrorCode.Communication, ApiErrors.UnknownError),
-                AiswebFailureKind.Timeout => (ResponseErrorCode.Timeout, ApiErrors.RequestTimeout),
-                AiswebFailureKind.EmptyResponse => (ResponseErrorCode.EmptyResponse, ApiErrors.UnknownError),
-                AiswebFailureKind.InvalidResponse => (ResponseErrorCode.InvalidResponse, ChartErrors.BadXmlStructure),
-                AiswebFailureKind.InvalidSpecies => (ResponseErrorCode.UpstreamError, ChartErrors.InvalidSpecies),
-                AiswebFailureKind.InvalidMetarResponse => (ResponseErrorCode.InvalidResponse, MetarErrors.InvalidResponse),
-                AiswebFailureKind.InvalidChartToken => (ResponseErrorCode.InvalidResponse, ChartErrors.InvalidDownloadUrl),
-                AiswebFailureKind.InvalidPdf => (ResponseErrorCode.UpstreamError, ChartErrors.InvalidPdf),
-                _ => (ResponseErrorCode.Unknown, ApiErrors.UnknownError)
+                AiswebFailureKind.Communication => (
+                    StatusCodes.Status502BadGateway,
+                    ResponseErrorCode.Communication,
+                    "Não foi possível se comunicar com o AISWEB."),
+                AiswebFailureKind.Timeout => (
+                    StatusCodes.Status504GatewayTimeout,
+                    ResponseErrorCode.Timeout,
+                    ApiErrors.RequestTimeout),
+                AiswebFailureKind.EmptyResponse => (
+                    StatusCodes.Status502BadGateway,
+                    ResponseErrorCode.EmptyResponse,
+                    "Resposta vazia do AISWEB."),
+                AiswebFailureKind.InvalidResponse => (
+                    StatusCodes.Status502BadGateway,
+                    ResponseErrorCode.InvalidResponse,
+                    "Resposta inválida do AISWEB."),
+                AiswebFailureKind.UpstreamError => (
+                    StatusCodes.Status502BadGateway,
+                    ResponseErrorCode.UpstreamError,
+                    "Erro na resposta do AISWEB."),
+                AiswebFailureKind.NotFound => (
+                    StatusCodes.Status404NotFound,
+                    ResponseErrorCode.NotFound,
+                    "Recurso não encontrado."),
+                _ => (
+                    StatusCodes.Status500InternalServerError,
+                    ResponseErrorCode.Unknown,
+                    ApiErrors.UnknownError)
             };
-            status = aiswebException.Kind switch
-            {
-                AiswebFailureKind.Timeout => StatusCodes.Status504GatewayTimeout,
-                AiswebFailureKind.InvalidChartToken => StatusCodes.Status400BadRequest,
-                AiswebFailureKind.PdfUpstreamFailure or AiswebFailureKind.InvalidPdf => StatusCodes.Status502BadGateway,
-                _ => StatusCodes.Status500InternalServerError
-            };
+
+            message = aiswebException.PublicMessage ?? defaultMessage;
 
             logger.LogWarning("AISWEB failure {Kind}. Trace: {TraceId}",
                 aiswebException.Kind, context.TraceIdentifier);
