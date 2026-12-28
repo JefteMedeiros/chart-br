@@ -101,5 +101,6 @@ app.UseRateLimiter();
 
 app.MapChartEndpoints();
 app.MapMetarEndpoints();
+app.MapRotaerEndpoints();
 
 app.Run();

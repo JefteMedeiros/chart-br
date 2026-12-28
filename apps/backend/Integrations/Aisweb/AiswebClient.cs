@@ -91,6 +91,19 @@ public class AiswebClient(HttpClient httpClient, IOptions<AiswebClientConfig> op
             cancellationToken);
     }
 
+    public async Task<RotaerDto> GetRotaerAsync(
+        string icaoCode, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(icaoCode);
+
+        var requestUrl = BuildRequestUrl(EndpointArea.Rotaer, icaoCode);
+        return await GetXmlAsync(
+            requestUrl,
+            "Resposta do AISWEB não contém dados ROTAER válidos.",
+            AiswebMappers.MapRotaer,
+            cancellationToken);
+    }
+
     private string BuildRequestUrl(string area, string icaoCode, Dictionary<string, string?>? extraParams = null)
     {
         var settings = options.Value;
