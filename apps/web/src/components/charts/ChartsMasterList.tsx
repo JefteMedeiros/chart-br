@@ -3,28 +3,23 @@ import {
   BookmarkCheck02Icon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
+import { useChartsWorkspace } from '@/components/charts/charts-workspace-context'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { getChartTipoBadgeClass, type ChartItem } from '@/lib/charts-mock'
+import { getChartTipoBadgeClass } from '@/lib/charts-mock'
 import { cn } from '@/lib/utils'
 
-interface ChartsMasterListProps {
-  charts: ChartItem[]
-  selectedChartId: string | null
-  pinnedIds: ReadonlySet<string>
-  isBinderView: boolean
-  onSelectChart: (chart: ChartItem) => void
-  onTogglePin: (chartId: string) => void
-}
+export function ChartsMasterList() {
+  const {
+    filteredCharts: charts,
+    effectiveSelectedChart,
+    pinnedIds,
+    isBinderView,
+    selectChart,
+    togglePin,
+  } = useChartsWorkspace()
 
-export function ChartsMasterList({
-  charts,
-  selectedChartId,
-  pinnedIds,
-  isBinderView,
-  onSelectChart,
-  onTogglePin,
-}: ChartsMasterListProps) {
+  const selectedChartId = effectiveSelectedChart?.id ?? null
   const visibleCountLabel = `${charts.length} ${charts.length === 1 ? 'exibida' : 'exibidas'}`
 
   return (
@@ -62,7 +57,7 @@ export function ChartsMasterList({
               >
                 <button
                   type="button"
-                  onClick={() => onSelectChart(chart)}
+                  onClick={() => selectChart(chart)}
                   className="min-w-0 flex-1 cursor-pointer text-left focus-visible:rounded-sm focus-visible:outline-none focus-visible:shadow-focus-ring"
                 >
                   <p className="truncate text-[15px] leading-[22px] font-semibold tracking-[-0.15px] text-primary">
@@ -82,7 +77,7 @@ export function ChartsMasterList({
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  onClick={() => onTogglePin(chart.id)}
+                  onClick={() => togglePin(chart.id)}
                   aria-pressed={isPinned}
                   aria-label={
                     isPinned

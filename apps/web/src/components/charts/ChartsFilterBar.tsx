@@ -1,5 +1,6 @@
 import { Search01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
+import { useChartsWorkspace } from '@/components/charts/charts-workspace-context'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -20,31 +21,20 @@ const TIPO_SKELETON_WIDTHS = [
   'w-[72px]',
 ] as const
 
-interface ChartsFilterBarProps {
-  nameFilter: string
-  speciesFilter: ChartSpecies
-  effectiveSelectedTipo: string
-  orderedTipos: ReadonlyArray<string>
-  tipoCounts: ReadonlyMap<string, number>
-  totalChartsCount: number
-  isLoading: boolean
-  onNameFilterChange: (value: string) => void
-  onSpeciesFilterChange: (value: ChartSpecies) => void
-  onSelectTipo: (tipo: string) => void
-}
+export function ChartsFilterBar() {
+  const {
+    nameFilter,
+    speciesFilter,
+    effectiveSelectedTipo,
+    orderedTipos,
+    tipoCounts,
+    totalChartsCount,
+    isChartsLoading,
+    setNameFilter,
+    changeSpecies,
+    setSelectedTipo,
+  } = useChartsWorkspace()
 
-export function ChartsFilterBar({
-  nameFilter,
-  speciesFilter,
-  effectiveSelectedTipo,
-  orderedTipos,
-  tipoCounts,
-  totalChartsCount,
-  isLoading,
-  onNameFilterChange,
-  onSpeciesFilterChange,
-  onSelectTipo,
-}: ChartsFilterBarProps) {
   return (
     <section
       aria-label="Filtros de cartas"
@@ -60,14 +50,14 @@ export function ChartsFilterBar({
               aria-hidden="true"
               className={cn(
                 'pointer-events-none absolute left-3 transition-colors',
-                isLoading ? 'text-muted opacity-60' : 'text-secondary',
+                isChartsLoading ? 'text-muted opacity-60' : 'text-secondary',
               )}
             />
             <Input
               type="search"
               value={nameFilter}
-              disabled={isLoading}
-              onChange={(event) => onNameFilterChange(event.target.value)}
+              disabled={isChartsLoading}
+              onChange={(event) => setNameFilter(event.target.value)}
               aria-label="Filtrar cartas por nome, pista ou fixo"
               placeholder="Filtrar por nome da carta, pista (10R) ou fixo (PUKRO)..."
               className="pr-4 pl-9"
@@ -80,16 +70,16 @@ export function ChartsFilterBar({
             <span
               className={cn(
                 'shrink-0 text-xs leading-4 font-medium tracking-wider uppercase transition-colors',
-                isLoading ? 'text-muted opacity-60' : 'text-secondary',
+                isChartsLoading ? 'text-muted opacity-60' : 'text-secondary',
               )}
             >
               Espécie
             </span>
             <NativeSelect
               value={speciesFilter}
-              disabled={isLoading}
+              disabled={isChartsLoading}
               onChange={(event) =>
-                onSpeciesFilterChange(event.target.value as ChartSpecies)
+                changeSpecies(event.target.value as ChartSpecies)
               }
             >
               {CHART_SPECIES_OPTIONS.map((option) => (
@@ -102,7 +92,7 @@ export function ChartsFilterBar({
         </div>
       </div>
 
-      {isLoading ? (
+      {isChartsLoading ? (
         <div aria-hidden="true" className="flex flex-wrap items-center gap-1">
           {TIPO_SKELETON_WIDTHS.map((widthClass, index) => (
             <Skeleton
@@ -122,7 +112,7 @@ export function ChartsFilterBar({
             size="xs"
             variant={effectiveSelectedTipo === 'ALL' ? 'default' : 'outline'}
             aria-selected={effectiveSelectedTipo === 'ALL'}
-            onClick={() => onSelectTipo('ALL')}
+            onClick={() => setSelectedTipo('ALL')}
             className={cn(
               'font-mono tabular-data font-semibold tracking-[0.65px]',
               effectiveSelectedTipo !== 'ALL' && 'border-subtle',
@@ -140,7 +130,7 @@ export function ChartsFilterBar({
                 size="xs"
                 variant={isActive ? 'default' : 'outline'}
                 aria-selected={isActive}
-                onClick={() => onSelectTipo(tipo)}
+                onClick={() => setSelectedTipo(tipo)}
                 className={cn(
                   'font-mono tabular-data font-semibold tracking-[0.65px]',
                   !isActive && 'border-subtle',

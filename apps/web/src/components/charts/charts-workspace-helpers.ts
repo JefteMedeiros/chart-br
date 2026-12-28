@@ -29,13 +29,6 @@ export const ROLE_SORT_ORDER: Record<AirportRole, number> = {
   Adicional: 3,
 }
 
-export const STATE_OPTIONS: ReadonlyArray<{ id: ViewState; label: string }> = [
-  { id: 'results', label: 'Resultados' },
-  { id: 'loading', label: 'Carregando' },
-  { id: 'empty', label: 'Vazio' },
-  { id: 'error', label: 'Erro' },
-]
-
 export function buildInitialAirports(
   search: ChartsSearchParams,
 ): AirportChartBundle[] {

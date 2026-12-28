@@ -1,0 +1,299 @@
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useState, type ReactNode } from 'react'
+import { ChartsWorkspaceContext } from '@/components/charts/charts-workspace-context'
+import {
+  buildInitialAirports,
+  formatAirportSubtitle,
+  getApiErrorMessage,
+  ICAO_REGEX,
+  mapChartsByType,
+  ROLE_SORT_ORDER,
+  type ChartsSearchParams,
+  type ViewState,
+} from '@/components/charts/charts-workspace-helpers'
+import {
+  chartsQueryOptions,
+  DEFAULT_CHART_SPECIES,
+  rotaerQueryOptions,
+} from '@/lib/api/queries'
+import type { ChartSpecies } from '@/lib/api/types'
+import {
+  buildAirportBundle,
+  MAX_ADDITIONAL_AIRPORTS,
+  TIPO_ORDER,
+  type AddableAirportRole,
+  type AirportChartBundle,
+  type ChartItem,
+} from '@/lib/charts-mock'
+import { addRecentAirports } from '@/lib/recent-airports'
+
+interface ChartsWorkspaceProviderProps {
+  search: ChartsSearchParams
+  children: ReactNode
+}
+
+export function ChartsWorkspaceProvider({
+  search,
+  children,
+}: ChartsWorkspaceProviderProps) {
+  const [airports, setAirports] = useState<AirportChartBundle[]>(() =>
+    buildInitialAirports(search),
+  )
+  const [activeTab, setActiveTab] = useState<string>(
+    () => buildInitialAirports(search)[0]?.icao ?? 'SBGR',
+  )
+  const [pinnedCharts, setPinnedCharts] = useState<ChartItem[]>([])
+
+  const [selectedTipo, setSelectedTipo] = useState<string>('ALL')
+  const [nameFilter, setNameFilter] = useState<string>('')
+  const [speciesFilter, setSpeciesFilter] = useState<ChartSpecies>(
+    DEFAULT_CHART_SPECIES,
+  )
+  const [selectedChartId, setSelectedChartId] = useState<string | null>(null)
+
+  const isBinderView = activeTab === 'BINDER'
+  const activeAirport =
+    airports.find((airport) => airport.icao === activeTab) ?? airports[0]
+  const activeIcao = isBinderView ? '' : (activeAirport?.icao ?? '')
+
+  const chartsQuery = useQuery(chartsQueryOptions(activeIcao, speciesFilter))
+  const rotaerQuery = useQuery(rotaerQueryOptions(activeIcao))
+
+  const rotaerData = rotaerQuery.data?.data ?? undefined
+  const rotaerName = rotaerData?.name
+  const isAirportDataLoaded =
+    !isBinderView &&
+    activeIcao !== '' &&
+    chartsQuery.isSuccess &&
+    rotaerQuery.isSuccess
+
+  useEffect(() => {
+    if (!isAirportDataLoaded) {
+      return
+    }
+    addRecentAirports([{ icao: activeIcao, name: rotaerName }])
+  }, [isAirportDataLoaded, activeIcao, rotaerName])
+
+  const fetchedCharts = mapChartsByType(chartsQuery.data?.data, speciesFilter)
+  const chartsResultsCount = chartsQuery.data?.results ?? 0
+  const activeCharts = isBinderView ? pinnedCharts : fetchedCharts
+  const totalChartsCount = isBinderView
+    ? activeCharts.length
+    : chartsResultsCount
+  const pinnedIds: ReadonlySet<string> = new Set(
+    pinnedCharts.map((chart) => chart.id),
+  )
+
+  const tipoCounts = new Map<string, number>()
+  for (const chart of activeCharts) {
+    tipoCounts.set(chart.type, (tipoCounts.get(chart.type) ?? 0) + 1)
+  }
+
+  const orderedTipos: string[] = [
+    ...TIPO_ORDER.filter((tipo) => tipoCounts.has(tipo)),
+    ...[...tipoCounts.keys()].filter(
+      (tipo) => !(TIPO_ORDER as readonly string[]).includes(tipo),
+    ),
+  ]
+
+  const effectiveSelectedTipo =
+    selectedTipo === 'ALL' || tipoCounts.has(selectedTipo)
+      ? selectedTipo
+      : 'ALL'
+
+  const query = nameFilter.trim().toLowerCase()
+  const filteredCharts = activeCharts.filter((chart) => {
+    const matchTipo =
+      effectiveSelectedTipo === 'ALL' || chart.type === effectiveSelectedTipo
+    const matchSpecies = isBinderView || chart.species === speciesFilter
+    const matchQuery =
+      query === '' ||
+      chart.name.toLowerCase().includes(query) ||
+      chart.meta.toLowerCase().includes(query) ||
+      chart.icaoCode.toLowerCase().includes(query)
+    return matchTipo && matchSpecies && matchQuery
+  })
+
+  const effectiveSelectedChart =
+    filteredCharts.find((chart) => chart.id === selectedChartId) ??
+    filteredCharts[0] ??
+    null
+
+  const existingIcaos = new Set(airports.map((airport) => airport.icao))
+  const hasDestination = airports.some((airport) => airport.role === 'Destino')
+  const hasAlternate = airports.some((airport) => airport.role === 'Alternativo')
+  const additionalCount = airports.filter(
+    (airport) => airport.role === 'Adicional',
+  ).length
+
+  const togglePin = (chartId: string) => {
+    setPinnedCharts((current) => {
+      if (current.some((chart) => chart.id === chartId)) {
+        return current.filter((chart) => chart.id !== chartId)
+      }
+      const target = fetchedCharts.find((chart) => chart.id === chartId)
+      return target ? [...current, target] : current
+    })
+  }
+
+  const selectTab = (tab: string) => {
+    setActiveTab(tab)
+    setSelectedTipo('ALL')
+  }
+
+  const addAirport = (icao: string, role: AddableAirportRole) => {
+    const code = icao.trim().toUpperCase()
+    if (!ICAO_REGEX.test(code) || existingIcaos.has(code)) {
+      return
+    }
+    if (role === 'Destino' && hasDestination) {
+      return
+    }
+    if (role === 'Alternativo' && hasAlternate) {
+      return
+    }
+    if (role === 'Adicional' && additionalCount >= MAX_ADDITIONAL_AIRPORTS) {
+      return
+    }
+
+    setAirports((current) => {
+      if (current.some((airport) => airport.icao === code)) {
+        return current
+      }
+      if (
+        role === 'Destino' &&
+        current.some((airport) => airport.role === 'Destino')
+      ) {
+        return current
+      }
+      if (
+        role === 'Alternativo' &&
+        current.some((airport) => airport.role === 'Alternativo')
+      ) {
+        return current
+      }
+      if (
+        role === 'Adicional' &&
+        current.filter((airport) => airport.role === 'Adicional').length >=
+          MAX_ADDITIONAL_AIRPORTS
+      ) {
+        return current
+      }
+
+      const next = [...current, buildAirportBundle(code, role)]
+      return next.sort(
+        (a, b) =>
+          (a.role ? ROLE_SORT_ORDER[a.role] : 99) -
+          (b.role ? ROLE_SORT_ORDER[b.role] : 99),
+      )
+    })
+    setActiveTab(code)
+    setSelectedTipo('ALL')
+  }
+
+  const removeAirport = (icao: string) => {
+    const target = airports.find((airport) => airport.icao === icao)
+    if (!target || target.role === 'Origem') {
+      return
+    }
+
+    const targetIndex = airports.findIndex((airport) => airport.icao === icao)
+    const remaining = airports.filter((airport) => airport.icao !== icao)
+
+    setAirports(remaining)
+    setPinnedCharts((current) =>
+      current.filter((chart) => chart.icaoCode !== icao),
+    )
+
+    if (activeTab === icao) {
+      const fallbackAirport =
+        remaining[Math.max(0, targetIndex - 1)] ?? remaining[0]
+      setActiveTab(fallbackAirport?.icao ?? 'BINDER')
+      setSelectedTipo('ALL')
+    }
+  }
+
+  const selectChart = (chart: ChartItem) => {
+    setSelectedChartId(chart.id)
+  }
+
+  const changeSpecies = (species: ChartSpecies) => {
+    setSpeciesFilter(species)
+    setSelectedTipo('ALL')
+  }
+
+  const clearFilters = () => {
+    setSelectedTipo('ALL')
+    setNameFilter('')
+    setSpeciesFilter(DEFAULT_CHART_SPECIES)
+  }
+
+  const retry = () => {
+    void chartsQuery.refetch()
+    void rotaerQuery.refetch()
+  }
+
+  const effectiveViewState: ViewState = isBinderView
+    ? 'results'
+    : chartsQuery.isPending
+      ? 'loading'
+      : chartsQuery.isError
+        ? 'error'
+        : chartsResultsCount === 0
+          ? 'empty'
+          : 'results'
+
+  const isChartsLoading = effectiveViewState === 'loading'
+  const isRotaerLoading = !isBinderView && rotaerQuery.isPending
+  const chartsErrorMessage = getApiErrorMessage(chartsQuery.error)
+  const activeAirportSubtitle = formatAirportSubtitle(
+    rotaerData,
+    activeAirport?.role,
+  )
+  const totalCountBadgeText = isBinderView
+    ? `${totalChartsCount} ${totalChartsCount === 1 ? 'fixada' : 'fixadas'}`
+    : `${totalChartsCount} ${totalChartsCount === 1 ? 'carta' : 'cartas'}`
+
+  return (
+    <ChartsWorkspaceContext
+      value={{
+        airports,
+        activeTab,
+        activeAirport,
+        isBinderView,
+        existingIcaos,
+        hasDestination,
+        hasAlternate,
+        additionalCount,
+        pinnedIds,
+        pinnedCount: pinnedCharts.length,
+        nameFilter,
+        speciesFilter,
+        effectiveSelectedTipo,
+        orderedTipos,
+        tipoCounts,
+        filteredCharts,
+        effectiveSelectedChart,
+        totalChartsCount,
+        totalCountBadgeText,
+        activeAirportSubtitle,
+        chartsErrorMessage,
+        effectiveViewState,
+        isChartsLoading,
+        isRotaerLoading,
+        selectTab,
+        addAirport,
+        removeAirport,
+        togglePin,
+        selectChart,
+        setNameFilter,
+        changeSpecies,
+        setSelectedTipo,
+        clearFilters,
+        retry,
+      }}
+    >
+      {children}
+    </ChartsWorkspaceContext>
+  )
+}

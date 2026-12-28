@@ -10,13 +10,11 @@ const WORDMARK_GROUPS = [
 
 interface AppHeaderProps {
   maxWidth?: '5xl' | '6xl'
-  leftOfThemeToggle?: ReactNode
   rightOfThemeToggle?: ReactNode
 }
 
 export function AppHeader({
   maxWidth = '5xl',
-  leftOfThemeToggle,
   rightOfThemeToggle,
 }: AppHeaderProps) {
   return (
@@ -54,7 +52,6 @@ export function AppHeader({
         </Link>
 
         <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-          {leftOfThemeToggle}
           <ThemeToggle />
           {rightOfThemeToggle}
         </div>

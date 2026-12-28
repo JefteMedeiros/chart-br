@@ -1,52 +1,32 @@
 import { BookmarkCheck02Icon, Cancel01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { AddAirportPopover } from '@/components/charts/AddAirportPopover'
+import { useChartsWorkspace } from '@/components/charts/charts-workspace-context'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import type {
-  AddableAirportRole,
-  AirportChartBundle,
-} from '@/lib/charts-mock'
 import { cn } from '@/lib/utils'
 
-interface FlightAirportTabsProps {
-  airports: ReadonlyArray<AirportChartBundle>
-  activeTab: string
-  activeAirportIcao?: string
-  activeAirportSubtitle: string
-  isBinderView: boolean
-  isRotaerLoading: boolean
-  isChartsLoading: boolean
-  pinnedCount: number
-  totalCountBadgeText: string
-  existingIcaos: ReadonlySet<string>
-  hasDestination: boolean
-  hasAlternate: boolean
-  additionalCount: number
-  onSelectTab: (tab: string) => void
-  onAddAirport: (icao: string, role: AddableAirportRole) => void
-  onRemoveAirport: (icao: string) => void
-}
+export function FlightAirportTabs() {
+  const {
+    airports,
+    activeTab,
+    activeAirport,
+    activeAirportSubtitle,
+    isBinderView,
+    isRotaerLoading,
+    isChartsLoading,
+    pinnedCount,
+    totalCountBadgeText,
+    existingIcaos,
+    hasDestination,
+    hasAlternate,
+    additionalCount,
+    selectTab,
+    addAirport,
+    removeAirport,
+  } = useChartsWorkspace()
 
-export function FlightAirportTabs({
-  airports,
-  activeTab,
-  activeAirportIcao,
-  activeAirportSubtitle,
-  isBinderView,
-  isRotaerLoading,
-  isChartsLoading,
-  pinnedCount,
-  totalCountBadgeText,
-  existingIcaos,
-  hasDestination,
-  hasAlternate,
-  additionalCount,
-  onSelectTab,
-  onAddAirport,
-  onRemoveAirport,
-}: FlightAirportTabsProps) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-subtle pb-2">
@@ -60,7 +40,7 @@ export function FlightAirportTabs({
             size="xs"
             variant="outline"
             aria-selected={isBinderView}
-            onClick={() => onSelectTab('BINDER')}
+            onClick={() => selectTab('BINDER')}
             className={cn(
               'gap-1 tabular-data tracking-[0.2px]',
               isBinderView
@@ -90,7 +70,7 @@ export function FlightAirportTabs({
                   size="xs"
                   variant={isActive ? 'default' : 'outline'}
                   aria-selected={isActive}
-                  onClick={() => onSelectTab(airport.icao)}
+                  onClick={() => selectTab(airport.icao)}
                   className={cn(
                     'font-mono tabular-data font-semibold tracking-[0.65px]',
                     !isActive && 'border-subtle hover:border-strong',
@@ -116,7 +96,7 @@ export function FlightAirportTabs({
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  onClick={() => onSelectTab(airport.icao)}
+                  onClick={() => selectTab(airport.icao)}
                   className="cursor-pointer rounded-l-sm py-1 pr-1.5 pl-2 font-mono tabular-data text-xs leading-4 font-semibold tracking-[0.65px] focus-visible:outline-none focus-visible:shadow-focus-ring"
                 >
                   {airport.icao}
@@ -125,7 +105,7 @@ export function FlightAirportTabs({
                 <Button
                   variant="ghost"
                   size="icon-xs"
-                  onClick={() => onRemoveAirport(airport.icao)}
+                  onClick={() => removeAirport(airport.icao)}
                   aria-label={`Remover ${airport.icao}${airport.role ? ` (${airport.role})` : ''}`}
                   title={`Remover ${airport.icao}`}
                   className={cn(
@@ -153,7 +133,7 @@ export function FlightAirportTabs({
             hasDestination={hasDestination}
             hasAlternate={hasAlternate}
             additionalCount={additionalCount}
-            onAddAirport={onAddAirport}
+            onAddAirport={addAirport}
           />
         </div>
       </div>
@@ -167,7 +147,7 @@ export function FlightAirportTabs({
               <>
                 Cartas de{' '}
                 <span className="font-mono tabular-data tracking-normal">
-                  {activeAirportIcao}
+                  {activeAirport?.icao}
                 </span>
               </>
             )}

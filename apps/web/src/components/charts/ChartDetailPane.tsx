@@ -6,6 +6,7 @@ import {
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { useState } from 'react'
+import { useChartsWorkspace } from '@/components/charts/charts-workspace-context'
 import {
   PdfChartViewer,
   type ChartRotation,
@@ -22,25 +23,16 @@ import {
 import {
   getChartTipoBadgeClass,
   SAMPLE_CHART_PDF_URL,
-  type ChartItem,
 } from '@/lib/charts-mock'
 import { cn } from '@/lib/utils'
-
-interface ChartDetailPaneProps {
-  chart: ChartItem | null
-  isPinned: boolean
-  onTogglePin: (chartId: string) => void
-}
 
 function stepRotation(current: ChartRotation, delta: 90 | -90): ChartRotation {
   return ((((current + delta) % 360) + 360) % 360) as ChartRotation
 }
 
-export function ChartDetailPane({
-  chart,
-  isPinned,
-  onTogglePin,
-}: ChartDetailPaneProps) {
+export function ChartDetailPane() {
+  const { effectiveSelectedChart: chart, pinnedIds, togglePin } =
+    useChartsWorkspace()
   const [isMaximized, setIsMaximized] = useState(false)
   const [rotationsByChartId, setRotationsByChartId] = useState<
     Record<string, ChartRotation>
@@ -56,6 +48,7 @@ export function ChartDetailPane({
     )
   }
 
+  const isPinned = pinnedIds.has(chart.id)
   const pdfTitle = `${chart.icaoCode} ${chart.type} — ${chart.name}`
   const pdfUrl =
     chart.downloadUrl && !chart.downloadUrl.startsWith('#')
@@ -103,7 +96,7 @@ export function ChartDetailPane({
               <Button
                 variant="secondary"
                 size="xs"
-                onClick={() => onTogglePin(chart.id)}
+                onClick={() => togglePin(chart.id)}
                 aria-pressed={isPinned}
                 className={cn(
                   'gap-1 px-2.5 tracking-[0.2px]',
