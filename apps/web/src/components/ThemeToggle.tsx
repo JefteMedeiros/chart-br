@@ -1,5 +1,6 @@
 import { Moon02Icon, Sun03Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
+import { Button } from '@/components/ui/button'
 import { useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
@@ -12,15 +13,16 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
   const isDark = resolvedTheme === 'dark'
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="outline"
+      size="sm"
       onClick={toggleTheme}
       aria-pressed={isDark}
       aria-label={
         isDark ? 'Alternar para Modo Claro' : 'Alternar para Modo Escuro'
       }
       className={cn(
-        'inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-subtle bg-surface px-3 py-1.5 text-xs font-medium tracking-[0.2px] text-secondary transition-colors hover:bg-surface-subtle hover:text-primary focus-visible:border-accent-primary focus-visible:outline-none focus-visible:shadow-focus-ring',
+        'border-subtle tracking-[0.2px] text-secondary hover:text-primary',
         className,
       )}
     >
@@ -31,6 +33,6 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
         aria-hidden="true"
       />
       <span>{isDark ? 'Modo Claro' : 'Modo Escuro'}</span>
-    </button>
+    </Button>
   )
 }
