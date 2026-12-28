@@ -19,33 +19,6 @@ import {
 } from '@/lib/recent-airports'
 import { cn } from '@/lib/utils'
 
-const ICAO_REGEX = /^[A-Z]{4}$/
-
-const optionalIcaoField = z
-  .string()
-  .trim()
-  .toUpperCase()
-  .refine(
-    (value) => value === '' || ICAO_REGEX.test(value),
-    'Código ICAO inválido (4 letras)',
-  )
-
-const flightRouteSchema = z.object({
-  origin: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(ICAO_REGEX, 'Informe o ICAO de origem (4 letras)'),
-  destination: optionalIcaoField,
-  alternate: optionalIcaoField,
-})
-
-type FlightRouteFormValues = z.infer<typeof flightRouteSchema>
-
-export const Route = createFileRoute('/')({
-  component: HomeRoute,
-})
-
 function HomeRoute() {
   const navigate = useNavigate()
   const [recentAirports, setRecentAirports] =
@@ -338,3 +311,30 @@ function HomeRoute() {
     </div>
   )
 }
+
+const ICAO_REGEX = /^[A-Z]{4}$/
+
+const optionalIcaoField = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .refine(
+    (value) => value === '' || ICAO_REGEX.test(value),
+    'Código ICAO inválido (4 letras)',
+  )
+
+const flightRouteSchema = z.object({
+  origin: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(ICAO_REGEX, 'Informe o ICAO de origem (4 letras)'),
+  destination: optionalIcaoField,
+  alternate: optionalIcaoField,
+})
+
+type FlightRouteFormValues = z.infer<typeof flightRouteSchema>
+
+export const Route = createFileRoute('/')({
+  component: HomeRoute,
+})
