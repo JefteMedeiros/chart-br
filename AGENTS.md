@@ -11,19 +11,25 @@ Antigravity does not auto-load `AGENTS.md` files from subdirectories when opened
 | Scope | Guide | Stack |
 | --- | --- | --- |
 | Backend API (`apps/backend/`) | `apps/backend/AGENTS.md` | .NET 10 ASP.NET Core minimal API, AISWEB XML integration, Scalar/OpenAPI |
-| Web Frontend (`apps/web/`) | `apps/web/AGENTS.md` | React 19, TypeScript, Vite 8, Tailwind CSS v4, TanStack Router, Base UI, Hugeicons |
+| Web Frontend (`apps/web/`) | `apps/web/AGENTS.md` | React 19, TypeScript, Vite 8, Tailwind CSS v4, TanStack Router, TanStack Query, Axios, Base UI, Hugeicons, Vitest |
 
 ## Repository Structure
 
-- `apps/backend/` — .NET 10 minimal API exposing `GET /charts`, `GET /charts/view/{token}` (inline PDF proxy), and `GET /metar`.
+- `apps/backend/` — .NET 10 minimal API exposing `GET /charts`, `GET /charts/view/{token}` (inline PDF proxy), `GET /rotaer`, and `GET /metar`.
 - `apps/web/` — Web application using `pnpm` and the "Avionics Editorial" light/dark design system.
+- `.agents/skills/` — Project-specific agent skills (`wire-api-endpoint`, `web-testing-playbook`).
 - `screens/` — Local static HTML reference mockups (not part of the runtime build).
+
+## Cross-App Contracts & Testing
+
+- `StandardResponseDto<T>` owns the `results` count on the backend (`0` on errors, total items for `/charts`, `1` for single-resource endpoints). The frontend must render `results` directly and must not recalculate totals from payloads.
+- Always write unit tests for new features and explicit user-specified behaviors. Data-driven features must include tests for happy path, loading, empty, and error states (see `apps/web/AGENTS.md` and `.agents/skills/web-testing-playbook/SKILL.md`).
 
 ## Quick Verification
 
-No automated test suite is currently configured in either app. Before finishing changes:
+Before finishing changes:
 
-- **Web (`apps/web`):** run `pnpm lint` and `pnpm build`.
+- **Web (`apps/web`):** run `pnpm test`, `pnpm lint`, and `pnpm build`.
 - **Backend (`apps/backend`):** run `dotnet build --no-restore` and verify affected endpoints.
 - **Repo root:** run `git diff --check` to catch whitespace issues.
 
@@ -31,6 +37,7 @@ No automated test suite is currently configured in either app. Before finishing 
 
 - Never commit AISWEB credentials, `.env` files, or secrets, and never log authenticated AISWEB request URLs.
 - Backend credentials bind to `AiswebOptions` via .NET user secrets or environment variables (`AiswebOptions__ApiKey`, `AiswebOptions__ApiPass`). `.env` is not loaded automatically by ASP.NET Core.
+- Frontend API configuration (`VITE_API_BASE_URL`) lives only in `apps/web/.env` (gitignored) and is documented in `apps/web/.env.example` — never hardcode API URLs in source files.
 - Do not commit temporary Playwright screenshots/logs from `.playwright-mcp/`.
 
 ## Commits
