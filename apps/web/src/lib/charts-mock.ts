@@ -2,7 +2,10 @@ import sampleChartPdfUrl from '@/assets/sbgr_rnav-akrer-3a-rwy-28r-28l_sid_20261
 
 export type ChartSpecies = 'IFR' | 'VFR' | 'ROTA'
 export type ChartSpeciesFilter = 'Todas' | ChartSpecies
-export type AirportRole = 'Origem' | 'Destino' | 'Alternativo' | 'Adicionado'
+export type AirportRole = 'Origem' | 'Destino' | 'Alternativo' | 'Adicional'
+export type AddableAirportRole = Exclude<AirportRole, 'Origem'>
+
+export const MAX_ADDITIONAL_AIRPORTS = 2
 
 export const SAMPLE_CHART_PDF_URL: string = sampleChartPdfUrl
 

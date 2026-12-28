@@ -1,15 +1,16 @@
 import {
-  Add01Icon,
   ArrowLeft01Icon,
   BookmarkCheck02Icon,
+  Cancel01Icon,
   RefreshIcon,
   Search01Icon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AppFooter } from '@/components/AppFooter'
 import { AppHeader } from '@/components/AppHeader'
+import { AddAirportPopover } from '@/components/charts/AddAirportPopover'
 import { ChartDetailPane } from '@/components/charts/ChartDetailPane'
 import { ChartsMasterList } from '@/components/charts/ChartsMasterList'
 import {
@@ -20,8 +21,11 @@ import {
 import {
   buildAirportBundle,
   DEFAULT_PINNED_CHART_IDS,
+  MAX_ADDITIONAL_AIRPORTS,
   TIPO_ORDER,
+  type AddableAirportRole,
   type AirportChartBundle,
+  type AirportRole,
   type ChartItem,
   type ChartSpeciesFilter,
 } from '@/lib/charts-mock'
@@ -36,6 +40,13 @@ interface ChartsSearchParams {
 }
 
 const ICAO_REGEX = /^[A-Z]{4}$/
+
+const ROLE_SORT_ORDER: Record<AirportRole, number> = {
+  Origem: 0,
+  Destino: 1,
+  Alternativo: 2,
+  Adicional: 3,
+}
 
 const STATE_OPTIONS: ReadonlyArray<{ id: ViewState; label: string }> = [
   { id: 'results', label: 'Resultados' },
@@ -136,9 +147,6 @@ function ChartsWorkspace({ search }: ChartsWorkspaceProps) {
   const [selectedChartId, setSelectedChartId] = useState<string | null>(null)
   const [viewState, setViewState] = useState<ViewState>('results')
 
-  const [isAddingIcao, setIsAddingIcao] = useState<boolean>(false)
-  const [newIcaoInput, setNewIcaoInput] = useState<string>('')
-  const addIcaoInputRef = useRef<HTMLInputElement>(null)
   const retryTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
@@ -248,21 +256,15 @@ function ChartsWorkspace({ search }: ChartsWorkspaceProps) {
     })
   }
 
-  const handleOpenAddIcao = () => {
-    setIsAddingIcao(true)
-    window.requestAnimationFrame(() => {
-      addIcaoInputRef.current?.focus()
-    })
-  }
+  const existingIcaos = new Set(airports.map((airport) => airport.icao))
+  const hasDestination = airports.some((airport) => airport.role === 'Destino')
+  const hasAlternate = airports.some((airport) => airport.role === 'Alternativo')
+  const additionalCount = airports.filter(
+    (airport) => airport.role === 'Adicional',
+  ).length
 
-  const handleCancelAddIcao = () => {
-    setIsAddingIcao(false)
-    setNewIcaoInput('')
-  }
-
-  const handleAddIcaoSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const code = newIcaoInput.trim().toUpperCase()
+  const handleAddAirport = (icao: string, role: AddableAirportRole) => {
+    const code = icao.trim().toUpperCase()
     if (!ICAO_REGEX.test(code)) {
       return
     }
@@ -271,12 +273,74 @@ function ChartsWorkspace({ search }: ChartsWorkspaceProps) {
       if (current.some((airport) => airport.icao === code)) {
         return current
       }
-      return [...current, buildAirportBundle(code, 'Adicionado')]
+      if (
+        role === 'Destino' &&
+        current.some((airport) => airport.role === 'Destino')
+      ) {
+        return current
+      }
+      if (
+        role === 'Alternativo' &&
+        current.some((airport) => airport.role === 'Alternativo')
+      ) {
+        return current
+      }
+      if (
+        role === 'Adicional' &&
+        current.filter((airport) => airport.role === 'Adicional').length >=
+          MAX_ADDITIONAL_AIRPORTS
+      ) {
+        return current
+      }
+
+      const next = [...current, buildAirportBundle(code, role)]
+      return next.sort(
+        (a, b) =>
+          (a.role ? ROLE_SORT_ORDER[a.role] : 99) -
+          (b.role ? ROLE_SORT_ORDER[b.role] : 99),
+      )
     })
     setActiveTab(code)
     setSelectedTipo('ALL')
-    setIsAddingIcao(false)
-    setNewIcaoInput('')
+  }
+
+  const handleRemoveAirport = (icao: string) => {
+    const target = airports.find((airport) => airport.icao === icao)
+    if (!target || target.role === 'Origem') {
+      return
+    }
+
+    const targetIndex = airports.findIndex((airport) => airport.icao === icao)
+    const remaining = airports.filter((airport) => airport.icao !== icao)
+    const removedChartIds = new Set(target.charts.map((chart) => chart.id))
+
+    setAirports(remaining)
+    setPinnedIds((current) => {
+      const next = new Set(current)
+      for (const id of removedChartIds) {
+        next.delete(id)
+      }
+      return next
+    })
+    setLoadedMetars((current) => {
+      if (!current.has(icao)) {
+        return current
+      }
+      const next = new Set(current)
+      next.delete(icao)
+      return next
+    })
+
+    if (activeTab === icao) {
+      const fallbackAirport =
+        remaining[Math.max(0, targetIndex - 1)] ?? remaining[0]
+      setActiveTab(fallbackAirport?.icao ?? 'BINDER')
+      setSelectedTipo('ALL')
+    }
+
+    if (selectedBinderMetar === icao) {
+      setSelectedBinderMetar(remaining[0]?.icao ?? '')
+    }
   }
 
   const handleClearFilters = () => {
@@ -386,79 +450,81 @@ function ChartsWorkspace({ search }: ChartsWorkspaceProps) {
 
               {airports.map((airport) => {
                 const isActive = activeTab === airport.icao
+                const canRemove = airport.role !== 'Origem'
+
+                if (!canRemove) {
+                  return (
+                    <button
+                      key={airport.icao}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => handleSelectTab(airport.icao)}
+                      className={cn(
+                        'cursor-pointer rounded-sm border px-2 py-1 font-mono tabular-data text-xs leading-4 font-semibold tracking-[0.65px] transition-colors focus-visible:outline-none focus-visible:shadow-focus-ring',
+                        isActive
+                          ? 'border-accent-primary bg-accent-primary text-accent-on-primary'
+                          : 'border-subtle bg-surface text-primary hover:border-strong',
+                      )}
+                    >
+                      {airport.icao}
+                      {airport.role ? ` · ${airport.role}` : ''}
+                    </button>
+                  )
+                }
+
                 return (
-                  <button
+                  <div
                     key={airport.icao}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={() => handleSelectTab(airport.icao)}
                     className={cn(
-                      'cursor-pointer rounded-sm border px-2 py-1 font-mono tabular-data text-xs leading-4 font-semibold tracking-[0.65px] transition-colors focus-visible:outline-none focus-visible:shadow-focus-ring',
+                      'inline-flex items-center rounded-sm border transition-colors',
                       isActive
                         ? 'border-accent-primary bg-accent-primary text-accent-on-primary'
                         : 'border-subtle bg-surface text-primary hover:border-strong',
                     )}
                   >
-                    {airport.icao}
-                    {airport.role ? ` · ${airport.role}` : ''}
-                  </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => handleSelectTab(airport.icao)}
+                      className="cursor-pointer rounded-l-sm py-1 pr-1.5 pl-2 font-mono tabular-data text-xs leading-4 font-semibold tracking-[0.65px] focus-visible:outline-none focus-visible:shadow-focus-ring"
+                    >
+                      {airport.icao}
+                      {airport.role ? ` · ${airport.role}` : ''}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveAirport(airport.icao)}
+                      aria-label={`Remover ${airport.icao}${airport.role ? ` (${airport.role})` : ''}`}
+                      title={`Remover ${airport.icao}`}
+                      className={cn(
+                        'mr-1 inline-flex cursor-pointer items-center justify-center rounded-sm p-0.5 transition-colors focus-visible:outline-none focus-visible:shadow-focus-ring',
+                        isActive
+                          ? 'text-accent-on-primary/80 hover:bg-accent-on-primary/15 hover:text-accent-on-primary'
+                          : 'text-secondary hover:bg-surface-subtle hover:text-primary',
+                      )}
+                    >
+                      <HugeiconsIcon
+                        icon={Cancel01Icon}
+                        size={13}
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </div>
                 )
               })}
             </div>
 
             <div className="flex items-center gap-1">
-              {isAddingIcao ? (
-                <form
-                  onSubmit={handleAddIcaoSubmit}
-                  className="flex items-center gap-1"
-                >
-                  <input
-                    ref={addIcaoInputRef}
-                    type="text"
-                    maxLength={4}
-                    autoComplete="off"
-                    spellCheck={false}
-                    placeholder="ICAO"
-                    aria-label="Código ICAO do aeródromo"
-                    value={newIcaoInput}
-                    onChange={(event) => setNewIcaoInput(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Escape') {
-                        handleCancelAddIcao()
-                      }
-                    }}
-                    className="w-20 rounded-sm border border-strong bg-surface px-2 py-1 font-mono tabular-data text-xs leading-4 font-semibold tracking-[0.65px] text-primary uppercase placeholder:text-muted focus:border-accent-primary focus:outline-none focus:shadow-focus-ring"
-                  />
-                  <button
-                    type="submit"
-                    className="cursor-pointer rounded-sm bg-accent-primary px-2 py-1 text-xs leading-4 font-medium text-accent-on-primary transition-colors hover:bg-accent-primary-hover focus-visible:outline-none focus-visible:shadow-focus-ring"
-                  >
-                    Adicionar
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleCancelAddIcao}
-                    className="cursor-pointer px-1 py-1 text-xs leading-4 font-medium text-secondary transition-colors hover:text-accent-primary focus-visible:outline-none focus-visible:shadow-focus-ring"
-                  >
-                    Cancelar
-                  </button>
-                </form>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleOpenAddIcao}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-sm border border-dashed border-strong bg-surface px-2 py-1 text-xs leading-4 font-medium tracking-[0.2px] text-secondary transition-colors hover:border-accent-primary hover:text-accent-primary focus-visible:outline-none focus-visible:shadow-focus-ring"
-                >
-                  <HugeiconsIcon
-                    icon={Add01Icon}
-                    size={16}
-                    strokeWidth={1.8}
-                    aria-hidden="true"
-                  />
-                  <span>Adicionar aeródromo</span>
-                </button>
-              )}
+              <AddAirportPopover
+                existingIcaos={existingIcaos}
+                hasDestination={hasDestination}
+                hasAlternate={hasAlternate}
+                additionalCount={additionalCount}
+                onAddAirport={handleAddAirport}
+              />
             </div>
           </div>
 
