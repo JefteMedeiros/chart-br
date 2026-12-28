@@ -39,7 +39,8 @@ public static class ChartEndpoints
             return Results.Ok(new StandardResponseDto<IReadOnlyDictionary<string, List<ChartDto>>>
             {
                 Success = true,
-                Data = data
+                Data = data,
+                Results = data.Values.Sum(charts => charts.Count)
             });
         });
 

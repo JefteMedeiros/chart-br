@@ -22,7 +22,12 @@ public static class MetarEndpoints
             var data = await aiswebClient.GetMetarAsync(icaoCode!, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
 
-            return Results.Ok(new StandardResponseDto<MetarDto> { Success = true, Data = data });
+            return Results.Ok(new StandardResponseDto<MetarDto>
+            {
+                Success = true,
+                Data = data,
+                Results = 1
+            });
         }).WithTags("Metar");
 
         return app;
