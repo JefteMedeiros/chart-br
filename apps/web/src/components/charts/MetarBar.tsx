@@ -112,11 +112,11 @@ export function MetarBar() {
 
     return (
       <Button
-        variant="outline"
+        variant="ghost"
         size="xs"
         aria-expanded={showTaf}
         onClick={() => setShowTaf((current) => !current)}
-        className="gap-1 border-subtle tracking-[0.2px] text-secondary hover:border-strong hover:text-primary"
+        className="-mr-1.5 h-7 gap-1 px-2 font-medium tracking-[0.2px] text-accent-primary hover:bg-accent-primary-soft hover:text-accent-primary sm:mr-0 sm:h-auto sm:border sm:border-subtle sm:bg-surface sm:text-secondary sm:hover:border-strong sm:hover:bg-surface-subtle sm:hover:text-primary"
       >
         <span>{showTaf ? 'Ocultar TAF' : 'Ver TAF'}</span>
         <HugeiconsIcon
@@ -158,7 +158,7 @@ export function MetarBar() {
 
     if (metarData) {
       return (
-        <span className="min-w-0 font-mono tabular-data text-xs leading-5 font-semibold tracking-[0.65px] text-primary">
+        <span className="min-w-0 break-words font-mono tabular-data text-xs leading-5 font-semibold tracking-[0.5px] text-primary sm:tracking-[0.65px]">
           {metarData.metar}
         </span>
       )
@@ -189,7 +189,7 @@ export function MetarBar() {
         <span className="shrink-0 text-xs leading-4 font-medium tracking-wider text-secondary uppercase">
           TAF
         </span>
-        <span className="min-w-0 flex-1 font-mono tabular-data text-xs leading-5 font-medium tracking-[0.5px] text-secondary">
+        <span className="min-w-0 flex-1 break-words font-mono tabular-data text-xs leading-5 font-medium tracking-[0.4px] text-secondary sm:tracking-[0.5px]">
           {tafText}
         </span>
       </div>
@@ -198,51 +198,23 @@ export function MetarBar() {
 
   if (isBinderView) {
     return (
-      <div className="flex flex-col gap-2.5 rounded-lg border border-subtle bg-surface px-4 py-3 transition-colors">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="shrink-0 text-xs leading-4 font-medium tracking-wider text-secondary uppercase">
+      <div className="flex flex-col gap-2.5 rounded-lg border border-subtle bg-surface px-3.5 py-3 transition-colors sm:px-4">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+          <div className="flex items-center justify-between gap-2 sm:contents">
+            <span className="shrink-0 text-xs leading-4 font-medium tracking-wider text-secondary uppercase sm:order-1">
               METAR
             </span>
-            <div
-              className="flex flex-wrap items-center gap-1"
-              role="tablist"
-              aria-label="Selecionar METAR do aeródromo"
-            >
-              {airports.map((airport) => {
-                const isSelected = airport.icao === metarTargetIcao
-                return (
-                  <Button
-                    key={airport.icao}
-                    role="tab"
-                    size="xs"
-                    variant={isSelected ? 'default' : 'outline'}
-                    aria-selected={isSelected}
-                    onClick={() => setSelectedBinderMetar(airport.icao)}
-                    className={cn(
-                      'py-0.5 font-mono tabular-data font-semibold tracking-[0.65px]',
-                      !isSelected && 'border-subtle',
-                    )}
-                  >
-                    {airport.icao}
-                  </Button>
-                )
-              })}
-            </div>
-          </div>
 
-          <div className="flex shrink-0 items-center gap-1.5">
-            {renderTafToggleButton()}
             <Button
               variant="outline"
               size="xs"
               disabled={isActionDisabled}
               onClick={handleLoadMetar}
-              className="gap-1 tracking-[0.2px] hover:border-accent-primary hover:bg-surface"
+              className="h-8 shrink-0 gap-1 border-subtle tracking-[0.2px] hover:border-accent-primary hover:bg-surface sm:order-3 sm:ml-auto sm:h-auto"
             >
               <HugeiconsIcon
                 icon={RefreshIcon}
-                size={15}
+                size={14}
                 strokeWidth={1.8}
                 aria-hidden="true"
                 className={cn(isActionFetching && 'animate-spin')}
@@ -250,17 +222,51 @@ export function MetarBar() {
               <span>{actionLabel}</span>
             </Button>
           </div>
+
+          <div
+            className="flex w-full items-center gap-1 rounded-md bg-surface-subtle p-1 sm:order-2 sm:w-auto"
+            role="tablist"
+            aria-label="Selecionar METAR do aeródromo"
+          >
+            {airports.map((airport) => {
+              const isSelected = airport.icao === metarTargetIcao
+              return (
+                <button
+                  key={airport.icao}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => setSelectedBinderMetar(airport.icao)}
+                  className={cn(
+                    'flex-1 cursor-pointer rounded-sm px-2 py-1.5 text-center font-mono tabular-data text-xs leading-4 font-semibold tracking-[0.65px] transition-colors focus-visible:outline-none focus-visible:shadow-focus-ring sm:flex-none sm:px-2.5 sm:py-1',
+                    isSelected
+                      ? 'bg-accent-primary text-accent-on-primary shadow-xs'
+                      : 'text-secondary hover:text-primary',
+                  )}
+                >
+                  {airport.icao}
+                </button>
+              )
+            })}
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-subtle pt-2.5">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:border-t sm:border-subtle sm:pt-2.5">
           {renderStatusContent()}
-          {formattedUpdatedAt ? (
-            <time
-              dateTime={new Date(lastUpdatedAt).toISOString()}
-              className="shrink-0 font-mono tabular-data text-xs leading-4 font-medium text-muted"
-            >
-              Atualizado {formattedUpdatedAt}
-            </time>
+          {formattedUpdatedAt || canToggleTaf ? (
+            <div className="flex items-center justify-between gap-2 sm:shrink-0">
+              {formattedUpdatedAt ? (
+                <time
+                  dateTime={new Date(lastUpdatedAt).toISOString()}
+                  className="font-mono tabular-data text-[11px] leading-4 font-medium text-muted sm:text-xs"
+                >
+                  Atualizado {formattedUpdatedAt}
+                </time>
+              ) : (
+                <span />
+              )}
+              {renderTafToggleButton()}
+            </div>
           ) : null}
         </div>
 
@@ -270,35 +276,23 @@ export function MetarBar() {
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-subtle bg-surface px-4 py-2 transition-colors">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          <span className="shrink-0 text-xs leading-4 font-medium tracking-wider text-secondary uppercase">
+    <div className="flex flex-col gap-2 rounded-lg border border-subtle bg-surface px-3.5 py-2.5 transition-colors sm:px-4 sm:py-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
+        <div className="flex items-center justify-between gap-2 sm:contents">
+          <span className="shrink-0 text-xs leading-4 font-medium tracking-wider text-secondary uppercase sm:order-1">
             METAR
           </span>
-          {renderStatusContent()}
-        </div>
 
-        <div className="flex shrink-0 items-center gap-2">
-          {formattedUpdatedAt ? (
-            <time
-              dateTime={new Date(lastUpdatedAt).toISOString()}
-              className="font-mono tabular-data text-xs leading-4 font-medium text-muted"
-            >
-              Atualizado {formattedUpdatedAt}
-            </time>
-          ) : null}
-          {renderTafToggleButton()}
           <Button
             variant="outline"
             size="xs"
             disabled={isActionDisabled}
             onClick={handleLoadMetar}
-            className="gap-1 tracking-[0.2px] hover:border-accent-primary hover:bg-surface"
+            className="h-8 shrink-0 gap-1 border-subtle tracking-[0.2px] hover:border-accent-primary hover:bg-surface sm:order-4 sm:h-auto"
           >
             <HugeiconsIcon
               icon={RefreshIcon}
-              size={15}
+              size={14}
               strokeWidth={1.8}
               aria-hidden="true"
               className={cn(isActionFetching && 'animate-spin')}
@@ -306,6 +300,26 @@ export function MetarBar() {
             <span>{actionLabel}</span>
           </Button>
         </div>
+
+        <div className="flex min-w-0 flex-1 items-center sm:order-2">
+          {renderStatusContent()}
+        </div>
+
+        {formattedUpdatedAt || canToggleTaf ? (
+          <div className="flex items-center justify-between gap-2 sm:order-3 sm:shrink-0">
+            {formattedUpdatedAt ? (
+              <time
+                dateTime={new Date(lastUpdatedAt).toISOString()}
+                className="font-mono tabular-data text-[11px] leading-4 font-medium text-muted sm:text-xs"
+              >
+                Atualizado {formattedUpdatedAt}
+              </time>
+            ) : (
+              <span />
+            )}
+            {renderTafToggleButton()}
+          </div>
+        ) : null}
       </div>
 
       {renderTafRow()}

@@ -37,7 +37,7 @@ export function ChartsLoadingSkeleton() {
         </div>
       </div>
 
-      <div className="col-span-12 flex flex-col gap-4 rounded-lg border border-subtle bg-surface p-6 lg:col-span-7">
+      <div className="col-span-12 hidden flex-col gap-4 rounded-lg border border-subtle bg-surface p-6 lg:col-span-7 lg:flex">
         <div className="flex items-start justify-between gap-4 border-b border-subtle pb-4">
           <div className="flex flex-1 flex-col gap-2">
             <Skeleton className="h-5 w-32" />
@@ -59,7 +59,7 @@ export function ChartsEmptyState({ onClearFilters }: ChartsEmptyStateProps) {
   return (
     <section
       aria-label="Nenhuma carta encontrada"
-      className="flex flex-col items-center gap-2 rounded-lg border border-subtle bg-surface p-8 text-center"
+      className="flex flex-col items-center gap-2 rounded-lg border border-subtle bg-surface p-6 text-center sm:p-8"
     >
       <HugeiconsIcon
         icon={SearchRemoveIcon}
@@ -94,7 +94,7 @@ export function ChartsErrorState({
   return (
     <section
       aria-label="Erro ao carregar cartas"
-      className="flex flex-col items-center gap-2 rounded-lg border border-subtle bg-surface p-8 text-center"
+      className="flex flex-col items-center gap-2 rounded-lg border border-subtle bg-surface p-6 text-center sm:p-8"
     >
       <HugeiconsIcon
         icon={AlertCircleIcon}

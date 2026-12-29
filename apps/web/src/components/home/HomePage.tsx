@@ -118,15 +118,15 @@ export function HomePage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-dvh flex-col">
       <AppHeader />
 
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 px-5 py-12 sm:px-8">
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-start gap-5 px-4 pt-6 pb-8 sm:justify-center sm:gap-6 sm:px-8 sm:py-12">
         <section aria-label="Início da busca" className="flex flex-col gap-1.5">
-          <h1 className="font-display text-[30px] leading-[1.2] font-semibold tracking-[-0.02em] text-primary sm:text-[36px]">
+          <h1 className="font-display text-[26px] leading-[1.18] font-semibold tracking-[-0.02em] text-balance text-primary sm:text-[36px] sm:leading-[1.2]">
             Para onde você quer voar hoje?
           </h1>
-          <p className="text-sm leading-5 text-secondary">
+          <p className="text-[13.5px] leading-5 text-pretty text-secondary sm:text-sm">
             Informe um aeródromo para consulta rápida ou defina origem, destino
             e alternativo para abri-los juntos.
           </p>

@@ -21,25 +21,28 @@ export function AppHeader({
     <header className="min-h-14 border-b border-subtle bg-surface transition-colors">
       <div
         className={cn(
-          'mx-auto flex min-h-14 flex-wrap items-center justify-between gap-3 px-5 py-2 sm:px-8',
+          'mx-auto flex min-h-14 flex-nowrap items-center justify-between gap-2 px-4 py-2 sm:gap-3 sm:px-8',
           maxWidth === '6xl' ? 'max-w-6xl' : 'max-w-5xl',
         )}
       >
         <Link
           to="/"
           aria-label="Chart BR"
-          className="inline-flex items-center gap-2 rounded-md focus-visible:outline-none focus-visible:shadow-focus-ring"
+          className="inline-flex shrink-0 items-center gap-2 rounded-md focus-visible:outline-none focus-visible:shadow-focus-ring"
         >
-          <span aria-hidden="true" className="inline-flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className="inline-flex items-center gap-1 sm:gap-1.5"
+          >
             {WORDMARK_GROUPS.map((group, groupIndex) => (
               <span
                 key={groupIndex}
-                className="inline-flex items-center gap-[3px]"
+                className="inline-flex items-center gap-[2px] sm:gap-[3px]"
               >
                 {group.map((letter, letterIndex) => (
                   <span
                     key={`${groupIndex}-${letterIndex}`}
-                    className="font-board relative inline-flex h-7 w-[22px] items-center justify-center overflow-hidden rounded-[4px] border border-flap bg-flap text-[19px] leading-none font-semibold text-flap uppercase select-none"
+                    className="font-board relative inline-flex h-6 w-[19px] items-center justify-center overflow-hidden rounded-[4px] border border-flap bg-flap text-[17px] leading-none font-semibold text-flap uppercase select-none sm:h-7 sm:w-[22px] sm:text-[19px]"
                   >
                     <span className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-white/[0.05]" />
                     <span className="relative">{letter}</span>
@@ -51,7 +54,7 @@ export function AppHeader({
           </span>
         </Link>
 
-        <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-4">
           <ThemeToggle />
           {rightOfThemeToggle}
         </div>

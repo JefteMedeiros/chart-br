@@ -26,6 +26,7 @@ import {
   type ChartItem,
 } from '@/lib/charts-mock'
 import { addRecentAirports } from '@/lib/recent-airports'
+import { useIsDesktop } from '@/lib/use-is-desktop'
 
 interface ChartsWorkspaceProviderProps {
   search: ChartsSearchParams
@@ -50,6 +51,8 @@ export function ChartsWorkspaceProvider({
     DEFAULT_CHART_SPECIES,
   )
   const [selectedChartId, setSelectedChartId] = useState<string | null>(null)
+  const [isMobileViewerOpen, setIsMobileViewerOpen] = useState(false)
+  const isDesktop = useIsDesktop()
 
   const isBinderView = activeTab === 'BINDER'
   const activeAirport =
@@ -139,6 +142,7 @@ export function ChartsWorkspaceProvider({
   const selectTab = (tab: string) => {
     setActiveTab(tab)
     setSelectedTipo('ALL')
+    setIsMobileViewerOpen(false)
   }
 
   const addAirport = (icao: string, role: AddableAirportRole) => {
@@ -189,6 +193,7 @@ export function ChartsWorkspaceProvider({
     })
     setActiveTab(code)
     setSelectedTipo('ALL')
+    setIsMobileViewerOpen(false)
   }
 
   const removeAirport = (icao: string) => {
@@ -210,16 +215,25 @@ export function ChartsWorkspaceProvider({
         remaining[Math.max(0, targetIndex - 1)] ?? remaining[0]
       setActiveTab(fallbackAirport?.icao ?? 'BINDER')
       setSelectedTipo('ALL')
+      setIsMobileViewerOpen(false)
     }
   }
 
   const selectChart = (chart: ChartItem) => {
     setSelectedChartId(chart.id)
+    if (!isDesktop) {
+      setIsMobileViewerOpen(true)
+    }
+  }
+
+  const closeMobileViewer = () => {
+    setIsMobileViewerOpen(false)
   }
 
   const changeSpecies = (species: ChartSpecies) => {
     setSpeciesFilter(species)
     setSelectedTipo('ALL')
+    setIsMobileViewerOpen(false)
   }
 
   const clearFilters = () => {
@@ -281,11 +295,14 @@ export function ChartsWorkspaceProvider({
         effectiveViewState,
         isChartsLoading,
         isRotaerLoading,
+        isDesktop,
+        isMobileViewerOpen: !isDesktop && isMobileViewerOpen,
         selectTab,
         addAirport,
         removeAirport,
         togglePin,
         selectChart,
+        closeMobileViewer,
         setNameFilter,
         changeSpecies,
         setSelectedTipo,

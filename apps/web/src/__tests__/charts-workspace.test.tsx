@@ -484,4 +484,61 @@ describe('ChartsWorkspace behaviors', () => {
       { icao: 'SBKP', name: 'Viracopos' },
     ])
   })
+
+  it('defers PDF rendering on mobile viewports until a chart is tapped, then opens and closes the full-screen viewer', async () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }))
+
+    vi.spyOn(apiClient, 'get').mockImplementation(async (url) => {
+      if (url === '/charts') {
+        return { data: makeChartsResponse('SBGR', 1) }
+      }
+      return {
+        data: makeRotaerResponse('SBGR', 'Guarulhos', 'São Paulo', 'SP'),
+      }
+    })
+
+    renderCharts({ origin: 'SBGR' })
+
+    await waitFor(() => {
+      expect(screen.getByText('1 carta')).toBeTruthy()
+    })
+
+    // Inline PDF preview is not mounted on mobile before selecting a chart
+    expect(screen.queryByTestId('pdf-viewer')).toBeNull()
+
+    // Tapping a chart row opens the full-screen mobile viewer dialog
+    fireEvent.click(
+      screen.getByRole('button', { name: /^AERODROME CHART — SBGR/i }),
+    )
+
+    await waitFor(() => {
+      expect(screen.getByTestId('pdf-viewer').textContent).toBe(
+        'SBGR ADC — AERODROME CHART — SBGR',
+      )
+    })
+
+    // Pin button inside the mobile viewer header toggles pressed state
+    const mobilePinButton = screen.getByRole('button', {
+      name: 'Fixar AERODROME CHART — SBGR na Pasta de Voo',
+    })
+    fireEvent.click(mobilePinButton)
+    expect(mobilePinButton.getAttribute('aria-pressed')).toBe('true')
+
+    // Clicking Voltar closes the mobile viewer dialog and reveals updated Pasta de Voo count
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('pdf-viewer')).toBeNull()
+    })
+    expect(screen.getByRole('tab', { name: /Pasta de Voo \(1\)/i })).toBeTruthy()
+  })
 })

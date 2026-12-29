@@ -11,6 +11,9 @@ interface ThemeToggleProps {
 export function ThemeToggle({ className }: ThemeToggleProps) {
   const { resolvedTheme, toggleTheme } = useTheme()
   const isDark = resolvedTheme === 'dark'
+  const label = isDark
+    ? 'Alternar para Modo Claro'
+    : 'Alternar para Modo Escuro'
 
   return (
     <Button
@@ -18,11 +21,10 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
       size="sm"
       onClick={toggleTheme}
       aria-pressed={isDark}
-      aria-label={
-        isDark ? 'Alternar para Modo Claro' : 'Alternar para Modo Escuro'
-      }
+      aria-label={label}
+      title={label}
       className={cn(
-        'border-subtle tracking-[0.2px] text-secondary hover:text-primary',
+        'size-9 border-subtle px-0 tracking-[0.2px] text-secondary hover:text-primary sm:h-auto sm:w-auto sm:px-3 sm:py-1.5',
         className,
       )}
     >
@@ -32,7 +34,9 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
         strokeWidth={1.8}
         aria-hidden="true"
       />
-      <span>{isDark ? 'Modo Claro' : 'Modo Escuro'}</span>
+      <span className="hidden sm:inline">
+        {isDark ? 'Modo Claro' : 'Modo Escuro'}
+      </span>
     </Button>
   )
 }

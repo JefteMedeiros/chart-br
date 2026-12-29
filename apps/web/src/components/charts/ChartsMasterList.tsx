@@ -1,4 +1,5 @@
 import {
+  ArrowRight01Icon,
   Bookmark02Icon,
   BookmarkCheck02Icon,
 } from '@hugeicons/core-free-icons'
@@ -15,6 +16,7 @@ export function ChartsMasterList() {
     effectiveSelectedChart,
     pinnedIds,
     isBinderView,
+    isDesktop,
     selectChart,
     togglePin,
   } = useChartsWorkspace()
@@ -24,7 +26,7 @@ export function ChartsMasterList() {
 
   return (
     <div className="col-span-12 overflow-hidden rounded-lg border border-subtle bg-surface shadow-card transition-colors lg:col-span-5">
-      <div className="flex items-center justify-between border-b border-subtle bg-surface-subtle px-4 py-2">
+      <div className="flex items-center justify-between border-b border-subtle bg-surface-subtle px-3.5 py-2 sm:px-4">
         <span className="text-xs leading-4 font-medium tracking-wider text-secondary uppercase">
           Cartas
         </span>
@@ -33,7 +35,7 @@ export function ChartsMasterList() {
         </span>
       </div>
 
-      <div className="max-h-[540px] divide-y divide-subtle overflow-y-auto">
+      <div className="divide-y divide-subtle lg:max-h-[540px] lg:overflow-y-auto">
         {charts.length === 0 ? (
           <div className="p-6 text-center text-[13px] leading-[18px] font-medium text-secondary">
             {isBinderView
@@ -42,62 +44,72 @@ export function ChartsMasterList() {
           </div>
         ) : (
           charts.map((chart) => {
-            const isSelected = chart.id === selectedChartId
+            const isSelected = isDesktop && chart.id === selectedChartId
             const isPinned = pinnedIds.has(chart.id)
 
             return (
               <div
                 key={chart.id}
                 className={cn(
-                  'flex w-full items-center justify-between gap-2 px-4 py-2 transition-colors',
+                  'flex w-full items-center justify-between gap-2 px-3.5 py-2.5 transition-colors sm:px-4 sm:py-2',
                   isSelected
                     ? 'border-l-4 border-l-accent-primary bg-accent-primary-soft/60'
-                    : 'hover:bg-surface-subtle',
+                    : 'hover:bg-surface-subtle active:bg-surface-subtle',
                 )}
               >
                 <button
                   type="button"
                   onClick={() => selectChart(chart)}
-                  className="min-w-0 flex-1 cursor-pointer text-left focus-visible:rounded-sm focus-visible:outline-none focus-visible:shadow-focus-ring"
+                  className="min-w-0 flex-1 cursor-pointer py-0.5 text-left focus-visible:rounded-sm focus-visible:outline-none focus-visible:shadow-focus-ring"
                 >
-                  <p className="truncate text-[15px] leading-[22px] font-semibold tracking-[-0.15px] text-primary">
+                  <p className="truncate text-[14px] leading-5 font-semibold tracking-[-0.15px] text-primary sm:text-[15px] sm:leading-[22px]">
                     {chart.name}
                   </p>
                   <div className="mt-1 flex items-center gap-1.5">
                     <Badge className={getChartTipoBadgeClass(chart.type)}>
                       {chart.type}
                     </Badge>
-                    <span className="truncate font-mono tabular-data text-xs leading-4 font-semibold tracking-[0.65px] text-secondary">
+                    <span className="truncate font-mono tabular-data text-xs leading-4 font-semibold tracking-[0.5px] text-secondary sm:tracking-[0.65px]">
                       {isBinderView ? `${chart.icaoCode} · ` : ''}
                       {chart.meta}
                     </span>
                   </div>
                 </button>
 
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  onClick={() => togglePin(chart.id)}
-                  aria-pressed={isPinned}
-                  aria-label={
-                    isPinned
-                      ? `Remover ${chart.name} da Pasta de Voo`
-                      : `Fixar ${chart.name} na Pasta de Voo`
-                  }
-                  className={cn(
-                    'hover:bg-transparent',
-                    isPinned
-                      ? 'text-accent-fav hover:text-accent-fav'
-                      : 'text-secondary hover:text-accent-fav',
-                  )}
-                >
+                <div className="flex shrink-0 items-center gap-0.5">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => togglePin(chart.id)}
+                    aria-pressed={isPinned}
+                    aria-label={
+                      isPinned
+                        ? `Remover ${chart.name} da Pasta de Voo`
+                        : `Fixar ${chart.name} na Pasta de Voo`
+                    }
+                    className={cn(
+                      'size-9 hover:bg-transparent sm:size-7',
+                      isPinned
+                        ? 'text-accent-fav hover:text-accent-fav'
+                        : 'text-secondary hover:text-accent-fav',
+                    )}
+                  >
+                    <HugeiconsIcon
+                      icon={isPinned ? BookmarkCheck02Icon : Bookmark02Icon}
+                      size={18}
+                      strokeWidth={1.8}
+                      aria-hidden="true"
+                    />
+                  </Button>
+
                   <HugeiconsIcon
-                    icon={isPinned ? BookmarkCheck02Icon : Bookmark02Icon}
-                    size={18}
+                    icon={ArrowRight01Icon}
+                    size={16}
                     strokeWidth={1.8}
                     aria-hidden="true"
+                    className="pointer-events-none text-muted lg:hidden"
                   />
-                </Button>
+                </div>
               </div>
             )
           })

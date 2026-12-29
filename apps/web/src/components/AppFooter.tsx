@@ -13,7 +13,7 @@ export function AppFooter({ maxWidth = '5xl' }: AppFooterProps) {
     <footer className="border-t border-subtle bg-surface/60 transition-colors">
       <div
         className={cn(
-          'mx-auto flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-xs text-muted sm:px-8',
+          'mx-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3.5 text-xs leading-relaxed text-muted sm:px-8 sm:py-4',
           maxWidth === '6xl' ? 'max-w-6xl' : 'max-w-5xl',
         )}
       >
@@ -22,7 +22,7 @@ export function AppFooter({ maxWidth = '5xl' }: AppFooterProps) {
           href={GITHUB_REPO_URL}
           target="_blank"
           rel="noreferrer noopener"
-          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-medium text-secondary transition-colors hover:bg-surface-subtle hover:text-primary focus-visible:outline-none focus-visible:shadow-focus-ring"
+          className="-ml-2 inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-medium text-secondary transition-colors hover:bg-surface-subtle hover:text-primary focus-visible:outline-none focus-visible:shadow-focus-ring sm:ml-0"
         >
           <HugeiconsIcon
             icon={GithubIcon}

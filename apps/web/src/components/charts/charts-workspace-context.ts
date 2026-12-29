@@ -32,11 +32,14 @@ export interface ChartsWorkspaceContextValue {
   effectiveViewState: ViewState
   isChartsLoading: boolean
   isRotaerLoading: boolean
+  isDesktop: boolean
+  isMobileViewerOpen: boolean
   selectTab: (tab: string) => void
   addAirport: (icao: string, role: AddableAirportRole) => void
   removeAirport: (icao: string) => void
   togglePin: (chartId: string) => void
   selectChart: (chart: ChartItem) => void
+  closeMobileViewer: () => void
   setNameFilter: (value: string) => void
   changeSpecies: (species: ChartSpecies) => void
   setSelectedTipo: (tipo: string) => void

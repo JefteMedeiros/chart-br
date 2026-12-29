@@ -1,6 +1,7 @@
 import { Search01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { useChartsWorkspace } from '@/components/charts/charts-workspace-context'
+import { HorizontalScrollFade } from '@/components/charts/HorizontalScrollFade'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -38,38 +39,39 @@ export function ChartsFilterBar() {
   return (
     <section
       aria-label="Filtros de cartas"
-      className="flex flex-col gap-4 rounded-lg border border-subtle bg-surface p-4 transition-colors"
+      className="flex flex-col gap-2.5 rounded-lg border border-subtle bg-surface p-3 transition-colors sm:gap-4 sm:p-4"
     >
-      <div className="grid grid-cols-12 items-center gap-4">
-        <div className="col-span-12 md:col-span-8">
+      <div className="grid grid-cols-12 items-center gap-2 sm:gap-4">
+        <div className="col-span-8 min-w-0 sm:col-span-8">
           <div className="relative flex items-center">
             <HugeiconsIcon
               icon={Search01Icon}
-              size={18}
+              size={17}
               strokeWidth={1.8}
               aria-hidden="true"
               className={cn(
-                'pointer-events-none absolute left-3 transition-colors',
+                'pointer-events-none absolute left-2.5 transition-colors sm:left-3',
                 isChartsLoading ? 'text-muted opacity-60' : 'text-secondary',
               )}
             />
             <Input
               type="search"
+              enterKeyHint="search"
               value={nameFilter}
               disabled={isChartsLoading}
               onChange={(event) => setNameFilter(event.target.value)}
               aria-label="Filtrar cartas por nome, pista ou fixo"
-              placeholder="Filtrar por nome da carta, pista (10R) ou fixo (PUKRO)..."
-              className="pr-4 pl-9"
+              placeholder="Filtrar carta, pista ou fixo..."
+              className="h-10 pr-3 pl-8 text-base placeholder:text-xs sm:h-auto sm:pr-4 sm:pl-9 sm:text-sm sm:placeholder:text-sm"
             />
           </div>
         </div>
 
-        <div className="col-span-12 md:col-span-4">
+        <div className="col-span-4 min-w-0 sm:col-span-4">
           <label className="flex w-full items-center gap-2">
             <span
               className={cn(
-                'shrink-0 text-xs leading-4 font-medium tracking-wider uppercase transition-colors',
+                'sr-only shrink-0 text-xs leading-4 font-medium tracking-wider uppercase transition-colors sm:not-sr-only',
                 isChartsLoading ? 'text-muted opacity-60' : 'text-secondary',
               )}
             >
@@ -81,6 +83,7 @@ export function ChartsFilterBar() {
               onChange={(event) =>
                 changeSpecies(event.target.value as ChartSpecies)
               }
+              className="[&_select]:h-10 [&_select]:pr-7 [&_select]:pl-2.5 [&_select]:font-mono [&_select]:text-xs [&_select]:font-semibold sm:[&_select]:h-auto sm:[&_select]:pr-9 sm:[&_select]:pl-3.5 sm:[&_select]:font-sans sm:[&_select]:text-sm sm:[&_select]:font-normal"
             >
               {CHART_SPECIES_OPTIONS.map((option) => (
                 <NativeSelectOption key={option} value={option}>
@@ -93,19 +96,30 @@ export function ChartsFilterBar() {
       </div>
 
       {isChartsLoading ? (
-        <div aria-hidden="true" className="flex flex-wrap items-center gap-1">
+        <HorizontalScrollFade
+          fadeFrom="surface"
+          aria-hidden={true}
+          className="-mx-3 sm:mx-0"
+          scrollClassName="gap-1.5 px-3 sm:gap-1 sm:px-0"
+        >
           {TIPO_SKELETON_WIDTHS.map((widthClass, index) => (
             <Skeleton
               key={index}
-              className={cn('h-[26px] border border-subtle', widthClass)}
+              className={cn(
+                'h-8 shrink-0 border border-subtle sm:h-[26px]',
+                widthClass,
+              )}
             />
           ))}
-        </div>
+        </HorizontalScrollFade>
       ) : (
-        <div
-          className="flex flex-wrap items-center gap-1"
+        <HorizontalScrollFade
+          fadeFrom="surface"
+          contentKey={`${totalChartsCount}:${orderedTipos.join(',')}`}
           role="tablist"
           aria-label="Filtrar por Tipo"
+          className="-mx-3 sm:mx-0"
+          scrollClassName="gap-1.5 px-3 sm:gap-1 sm:px-0"
         >
           <Button
             role="tab"
@@ -114,7 +128,7 @@ export function ChartsFilterBar() {
             aria-selected={effectiveSelectedTipo === 'ALL'}
             onClick={() => setSelectedTipo('ALL')}
             className={cn(
-              'font-mono tabular-data font-semibold tracking-[0.65px]',
+              'min-h-8 shrink-0 font-mono tabular-data font-semibold tracking-[0.65px] sm:min-h-0',
               effectiveSelectedTipo !== 'ALL' && 'border-subtle',
             )}
           >
@@ -132,7 +146,7 @@ export function ChartsFilterBar() {
                 aria-selected={isActive}
                 onClick={() => setSelectedTipo(tipo)}
                 className={cn(
-                  'font-mono tabular-data font-semibold tracking-[0.65px]',
+                  'min-h-8 shrink-0 font-mono tabular-data font-semibold tracking-[0.65px] sm:min-h-0',
                   !isActive && 'border-subtle',
                 )}
               >
@@ -140,7 +154,7 @@ export function ChartsFilterBar() {
               </Button>
             )
           })}
-        </div>
+        </HorizontalScrollFade>
       )}
     </section>
   )

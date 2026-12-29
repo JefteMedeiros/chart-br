@@ -205,7 +205,7 @@ export function PdfChartViewer({
       )}
     >
       {/* EFB PDF Controls Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-subtle bg-surface px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-subtle bg-surface px-2.5 py-2 sm:px-3">
         {/* Rotation Controls */}
         <div className="flex items-center gap-1">
           <Button
@@ -347,7 +347,7 @@ export function PdfChartViewer({
       {/* Scrollable Canvas Stage */}
       <div
         ref={stageRef}
-        className="relative flex flex-1 items-start justify-center overflow-auto p-3"
+        className="relative flex flex-1 items-start justify-center overflow-auto p-2 sm:p-3"
       >
         {status === 'loading' ? (
           <div className="flex h-full min-h-72 w-full items-center justify-center">

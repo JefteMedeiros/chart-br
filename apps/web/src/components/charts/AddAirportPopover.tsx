@@ -184,6 +184,7 @@ export function AddAirportPopover({
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger
         disabled={!canAddAny}
+        aria-label="Adicionar aeródromo"
         title={
           canAddAny
             ? 'Adicionar aeródromo ao voo'
@@ -193,7 +194,7 @@ export function AddAirportPopover({
           <Button
             variant="outline"
             size="xs"
-            className="gap-1 border-dashed tracking-[0.2px] text-secondary hover:border-accent-primary hover:bg-surface hover:text-accent-primary data-[popup-open]:border-accent-primary data-[popup-open]:text-accent-primary"
+            className="min-h-8 gap-1 border-dashed px-2 tracking-[0.2px] text-secondary hover:border-accent-primary hover:bg-surface hover:text-accent-primary data-[popup-open]:border-accent-primary data-[popup-open]:text-accent-primary sm:min-h-0"
           />
         }
       >
@@ -203,10 +204,15 @@ export function AddAirportPopover({
           strokeWidth={1.8}
           aria-hidden="true"
         />
-        <span>Adicionar aeródromo</span>
+        <span className="hidden sm:inline">Adicionar aeródromo</span>
       </PopoverTrigger>
 
-      <PopoverContent side="bottom" align="end" sideOffset={8} className="w-[304px]">
+      <PopoverContent
+        side="bottom"
+        align="end"
+        sideOffset={8}
+        className="w-[min(304px,calc(100vw-2rem))]"
+      >
         <PopoverHeader>
           <PopoverTitle>Adicionar aeródromo</PopoverTitle>
           <PopoverClose
@@ -301,6 +307,8 @@ export function AddAirportPopover({
               type="text"
               maxLength={4}
               autoComplete="off"
+              autoCapitalize="characters"
+              enterKeyHint="done"
               spellCheck={false}
               placeholder="Ex: SBKP"
               aria-invalid={Boolean(errors.icao)}
@@ -308,7 +316,7 @@ export function AddAirportPopover({
                 errors.icao ? 'add-airport-icao-error' : undefined
               }
               {...register('icao')}
-              className="font-mono tabular-data text-xs leading-4 font-semibold tracking-[0.65px] uppercase"
+              className="font-mono tabular-data text-base leading-5 font-semibold tracking-[0.65px] uppercase sm:text-xs sm:leading-4"
             />
             <FieldError id="add-airport-icao-error" errors={[errors.icao]} />
           </Field>

@@ -217,4 +217,22 @@ describe('HomeRoute behaviors', () => {
     expect(originInput.value).toBe('SBGR')
     expect(destInput.value).toBe('SBGL')
   })
+
+  it('configures mobile-friendly ICAO input hints and keeps the header theme toggle accessible', () => {
+    renderHome()
+
+    for (const label of [/DEP · Origem/i, /DEST · Opcional/i, /ALTN · Opcional/i]) {
+      const input = screen.getByLabelText(label)
+      expect(input.getAttribute('autocapitalize')).toBe('characters')
+      expect(input.getAttribute('enterkeyhint')).toBe('search')
+      expect(input.getAttribute('maxlength')).toBe('4')
+    }
+
+    const themeButton = screen.getByRole('button', {
+      name: /Alternar para Modo (Claro|Escuro)/i,
+    })
+    const initialPressed = themeButton.getAttribute('aria-pressed')
+    fireEvent.click(themeButton)
+    expect(themeButton.getAttribute('aria-pressed')).not.toBe(initialPressed)
+  })
 })

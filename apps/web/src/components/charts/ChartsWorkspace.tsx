@@ -32,29 +32,30 @@ function ChartsWorkspaceShell() {
   } = useChartsWorkspace()
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-dvh flex-col">
       <AppHeader
         maxWidth="6xl"
         rightOfThemeToggle={
           <Link
             to="/"
-            className="inline-flex items-center gap-1 rounded-sm text-sm leading-5 font-medium text-secondary transition-colors hover:text-accent-primary focus-visible:outline-none focus-visible:shadow-focus-ring"
+            className="inline-flex shrink-0 items-center gap-0.5 rounded-md py-1 text-xs leading-5 font-medium whitespace-nowrap text-secondary transition-colors hover:text-accent-primary focus-visible:outline-none focus-visible:shadow-focus-ring sm:gap-1 sm:text-sm"
           >
             <HugeiconsIcon
               icon={ArrowLeft01Icon}
-              size={18}
+              size={16}
               strokeWidth={1.8}
               aria-hidden="true"
+              className="sm:size-[18px]"
             />
             <span>Nova busca</span>
           </Link>
         }
       />
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 px-5 py-6 sm:px-8">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-3 px-4 py-4 sm:gap-4 sm:px-8 sm:py-6">
         <section
           aria-label="Aeródromos do voo e pasta de voo"
-          className="flex flex-col gap-2"
+          className="flex flex-col gap-2.5 sm:gap-2"
         >
           <FlightAirportTabs />
           <MetarBar />

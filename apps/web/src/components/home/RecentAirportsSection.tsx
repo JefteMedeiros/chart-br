@@ -57,17 +57,17 @@ export function RecentAirportsSection({
               variant="outline"
               size="sm"
               onClick={() => onSelect(airport)}
-              className="border-subtle hover:border-strong"
+              className="min-h-9 max-w-full border-subtle hover:border-strong sm:min-h-0"
             >
-              <span className="font-mono tabular-data text-xs leading-4 font-semibold tracking-[0.65px] text-accent-primary">
+              <span className="shrink-0 font-mono tabular-data text-xs leading-4 font-semibold tracking-[0.65px] text-accent-primary">
                 {airport.icao}
               </span>
               {airport.name ? (
                 <>
-                  <span className="text-muted" aria-hidden="true">
+                  <span className="shrink-0 text-muted" aria-hidden="true">
                     ·
                   </span>
-                  <span className="text-[13px] leading-[18px] font-medium text-secondary">
+                  <span className="truncate text-[13px] leading-[18px] font-medium text-secondary">
                     {airport.name}
                   </span>
                 </>
@@ -76,7 +76,7 @@ export function RecentAirportsSection({
           ))}
         </div>
       ) : (
-        <p className="text-xs leading-4 text-muted">
+        <p className="text-xs leading-5 text-muted">
           Os aeródromos consultados aparecerão aqui.
         </p>
       )}
