@@ -9,6 +9,10 @@ import type {
 } from '@/lib/api/types'
 
 const ICAO_PATTERN = /^[A-Z]{4}$/
+const CHARTS_CACHE_TIME_MS = 2 * 60 * 60 * 1000
+const ROTAER_CACHE_TIME_MS = 12 * 60 * 60 * 1000
+const CHART_PDF_STALE_TIME_MS = 2 * 60 * 60 * 1000
+const CHART_PDF_GC_TIME_MS = 15 * 60 * 1000
 
 export const DEFAULT_CHART_SPECIES: ChartSpecies = 'IFR'
 export const CHART_SPECIES_OPTIONS: ReadonlyArray<ChartSpecies> = [
@@ -36,6 +40,8 @@ export function chartsQueryOptions(
       return data
     },
     enabled: ICAO_PATTERN.test(normalizedIcao),
+    staleTime: CHARTS_CACHE_TIME_MS,
+    gcTime: CHARTS_CACHE_TIME_MS,
   })
 }
 
@@ -55,6 +61,8 @@ export function rotaerQueryOptions(icaoCode: string) {
       return data
     },
     enabled: ICAO_PATTERN.test(normalizedIcao),
+    staleTime: ROTAER_CACHE_TIME_MS,
+    gcTime: ROTAER_CACHE_TIME_MS,
   })
 }
 
@@ -74,5 +82,26 @@ export function metarQueryOptions(icaoCode: string) {
       return data
     },
     enabled: ICAO_PATTERN.test(normalizedIcao),
+  })
+}
+
+export function chartPdfQueryOptions(url: string) {
+  const normalizedUrl = url.trim()
+
+  return queryOptions({
+    queryKey: ['chart-pdf', normalizedUrl] as const,
+    queryFn: async ({ signal }) => {
+      const { data } = await apiClient.get<ArrayBuffer>(normalizedUrl, {
+        responseType: 'arraybuffer',
+        headers: {
+          Accept: 'application/pdf',
+        },
+        signal,
+      })
+      return data
+    },
+    enabled: normalizedUrl !== '' && !normalizedUrl.startsWith('#'),
+    staleTime: CHART_PDF_STALE_TIME_MS,
+    gcTime: CHART_PDF_GC_TIME_MS,
   })
 }

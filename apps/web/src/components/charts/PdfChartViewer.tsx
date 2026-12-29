@@ -7,11 +7,13 @@ import {
   RotateRight01Icon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
+import { useQuery } from '@tanstack/react-query'
 import * as pdfjsLib from 'pdfjs-dist'
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { chartPdfQueryOptions } from '@/lib/api/queries'
 import { cn } from '@/lib/utils'
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
@@ -29,11 +31,13 @@ interface PdfChartViewerProps {
   onRotateLeft: () => void
   onRotateRight: () => void
   onResetRotation: () => void
+  deferFetch?: boolean
   className?: string
 }
 
-interface LoadedPdfState {
+interface ParsedPdfState {
   url: string
+  bytes: ArrayBuffer
   status: 'ready' | 'error'
   doc: PDFDocumentProxy | null
 }
@@ -50,21 +54,34 @@ export function PdfChartViewer({
   onRotateLeft,
   onRotateRight,
   onResetRotation,
+  deferFetch = false,
   className,
 }: PdfChartViewerProps) {
   const stageRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
-  const [loadedPdf, setLoadedPdf] = useState<LoadedPdfState | null>(null)
+  const [parsedPdf, setParsedPdf] = useState<ParsedPdfState | null>(null)
   const [pageState, setPageState] = useState<PageState>({ url, page: 1 })
   const [zoom, setZoom] = useState<number>(1)
   const [stageWidth, setStageWidth] = useState<number>(0)
 
-  const isCurrentUrl = loadedPdf?.url === url
-  const status: 'loading' | 'ready' | 'error' = isCurrentUrl
-    ? loadedPdf.status
-    : 'loading'
-  const pdfDoc = isCurrentUrl ? loadedPdf.doc : null
+  const pdfQueryOptions = chartPdfQueryOptions(url)
+  const pdfDataQuery = useQuery({
+    ...pdfQueryOptions,
+    enabled: pdfQueryOptions.enabled && !deferFetch,
+  })
+  const pdfBytes = pdfDataQuery.data
+
+  const isCurrentParsed =
+    parsedPdf !== null &&
+    parsedPdf.url === url &&
+    parsedPdf.bytes === pdfBytes
+  const status: 'loading' | 'ready' | 'error' = pdfDataQuery.isError
+    ? 'error'
+    : !pdfBytes || !isCurrentParsed
+      ? 'loading'
+      : parsedPdf.status
+  const pdfDoc = isCurrentParsed ? parsedPdf.doc : null
   const numPages = pdfDoc?.numPages ?? 0
   const pageNumber = pageState.url === url ? pageState.page : 1
 
@@ -86,21 +103,27 @@ export function PdfChartViewer({
     return () => observer.disconnect()
   }, [])
 
-  // Load PDF document when url changes
+  // Parse cached PDF bytes in PDF.js whenever the downloaded buffer changes
   useEffect(() => {
+    if (!pdfBytes) {
+      return
+    }
+
     let cancelled = false
-    const loadingTask = pdfjsLib.getDocument({ url })
+    const loadingTask = pdfjsLib.getDocument({
+      data: new Uint8Array(pdfBytes.slice(0)),
+    })
 
     loadingTask.promise
       .then((doc) => {
         if (cancelled) {
           return
         }
-        setLoadedPdf({ url, status: 'ready', doc })
+        setParsedPdf({ url, bytes: pdfBytes, status: 'ready', doc })
       })
       .catch(() => {
         if (!cancelled) {
-          setLoadedPdf({ url, status: 'error', doc: null })
+          setParsedPdf({ url, bytes: pdfBytes, status: 'error', doc: null })
         }
       })
 
@@ -108,7 +131,7 @@ export function PdfChartViewer({
       cancelled = true
       void loadingTask.destroy()
     }
-  }, [url])
+  }, [pdfBytes, url])
 
   // Render active page onto HiDPI canvas whenever page, rotation, zoom, or container width changes
   useEffect(() => {
@@ -166,8 +189,8 @@ export function PdfChartViewer({
         ) {
           return
         }
-        if (!cancelled) {
-          setLoadedPdf({ url, status: 'error', doc: null })
+        if (!cancelled && pdfBytes) {
+          setParsedPdf({ url, bytes: pdfBytes, status: 'error', doc: null })
         }
       })
 
@@ -177,7 +200,7 @@ export function PdfChartViewer({
         renderTask.cancel()
       }
     }
-  }, [pdfDoc, pageNumber, rotation, zoom, stageWidth, url])
+  }, [pdfDoc, pdfBytes, pageNumber, rotation, zoom, stageWidth, url])
 
   const handleZoomOut = () => {
     setZoom((current) =>

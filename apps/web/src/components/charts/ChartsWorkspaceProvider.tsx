@@ -240,8 +240,12 @@ export function ChartsWorkspaceProvider({
   }
 
   const retry = () => {
-    void chartsQuery.refetch()
-    void rotaerQuery.refetch()
+    if (chartsQuery.isError) {
+      void chartsQuery.refetch()
+    }
+    if (rotaerQuery.isError) {
+      void rotaerQuery.refetch()
+    }
   }
 
   const effectiveViewState: ViewState = isBinderView

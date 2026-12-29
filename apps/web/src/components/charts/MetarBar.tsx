@@ -89,8 +89,12 @@ export function MetarBar() {
 
   const handleLoadMetar = () => {
     if (isBinderView) {
+      const shouldRefreshAll = allBinderMetarsLoaded
       for (let index = 0; index < airports.length; index += 1) {
-        if (ICAO_REGEX.test(airports[index].icao)) {
+        if (!ICAO_REGEX.test(airports[index].icao)) {
+          continue
+        }
+        if (shouldRefreshAll || !metarQueries[index]?.isSuccess) {
           void metarQueries[index]?.refetch()
         }
       }

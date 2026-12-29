@@ -242,6 +242,41 @@ describe('ChartsWorkspace behaviors', () => {
     expect(getSpy.mock.calls.length).toBeGreaterThanOrEqual(4)
   })
 
+  it('only refetches /charts on retry when /rotaer already succeeded', async () => {
+    let chartsAttempts = 0
+    const getSpy = vi.spyOn(apiClient, 'get').mockImplementation(async (url) => {
+      if (url === '/charts') {
+        chartsAttempts += 1
+        if (chartsAttempts === 1) {
+          throw new Error('Temporary charts failure')
+        }
+        return { data: makeChartsResponse('SBGR', 1) }
+      }
+      return {
+        data: makeRotaerResponse('SBGR', 'Guarulhos', 'São Paulo', 'SP'),
+      }
+    })
+
+    renderCharts({ origin: 'SBGR' })
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: 'Tentar novamente' }),
+      ).toBeTruthy()
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }))
+
+    await waitFor(() => {
+      expect(screen.getByText('1 carta')).toBeTruthy()
+    })
+
+    const chartsCalls = getSpy.mock.calls.filter(([url]) => url === '/charts')
+    const rotaerCalls = getSpy.mock.calls.filter(([url]) => url === '/rotaer')
+    expect(chartsCalls).toHaveLength(2)
+    expect(rotaerCalls).toHaveLength(1)
+  })
+
   it('filters charts by searchbar query and Tipo pills, showing the no-match message when empty', async () => {
     const multiCharts: ChartsByTypeDto = {
       ADC: [

@@ -6,7 +6,7 @@ import {
   Minimize01Icon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useChartsWorkspace } from '@/components/charts/charts-workspace-context'
 import {
   PdfChartViewer,
@@ -24,6 +24,8 @@ import {
 import { getChartTipoBadgeClass } from '@/components/charts/charts-workspace-helpers'
 import { cn } from '@/lib/utils'
 
+const SEARCH_PDF_DEBOUNCE_MS = 250
+
 function stepRotation(current: ChartRotation, delta: 90 | -90): ChartRotation {
   return ((((current + delta) % 360) + 360) % 360) as ChartRotation
 }
@@ -31,6 +33,7 @@ function stepRotation(current: ChartRotation, delta: 90 | -90): ChartRotation {
 export function ChartDetailPane() {
   const {
     effectiveSelectedChart: chart,
+    nameFilter,
     pinnedIds,
     isDesktop,
     isMobileViewerOpen,
@@ -38,9 +41,24 @@ export function ChartDetailPane() {
     closeMobileViewer,
   } = useChartsWorkspace()
   const [isMaximized, setIsMaximized] = useState(false)
+  const [debouncedNameFilter, setDebouncedNameFilter] = useState(nameFilter)
   const [rotationsByChartId, setRotationsByChartId] = useState<
     Record<string, ChartRotation>
   >({})
+
+  useEffect(() => {
+    if (nameFilter === debouncedNameFilter) {
+      return
+    }
+
+    const timer = window.setTimeout(() => {
+      setDebouncedNameFilter(nameFilter)
+    }, SEARCH_PDF_DEBOUNCE_MS)
+
+    return () => window.clearTimeout(timer)
+  }, [nameFilter, debouncedNameFilter])
+
+  const isTypingNameFilter = nameFilter !== debouncedNameFilter
 
   if (!chart) {
     if (!isDesktop) {
@@ -160,6 +178,7 @@ export function ChartDetailPane() {
               url={pdfUrl}
               title={pdfTitle}
               rotation={rotation}
+              deferFetch={isTypingNameFilter}
               onRotateLeft={() => handleRotate(-90)}
               onRotateRight={() => handleRotate(90)}
               onResetRotation={handleResetRotation}

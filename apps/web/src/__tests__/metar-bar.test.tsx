@@ -339,4 +339,74 @@ describe('MetarBar behaviors', () => {
     ).toBeTruthy()
     expect(screen.getByText(/^Atualizado \d{2}\/\d{2}/)).toBeTruthy()
   })
+
+  it('in Pasta de Voo only fetches missing airports on Carregar METAR and refreshes all on Atualizar METAR', async () => {
+    const airports: FlightAirport[] = [
+      { icao: 'SBGR', role: 'Origem' },
+      { icao: 'SBGL', role: 'Destino' },
+    ]
+    const queryClient = createTestQueryClient()
+    queryClient.setQueryData(
+      ['metar', 'SBGR'],
+      makeMetarResponse(
+        'SBGR',
+        'SBGR 282000Z 14012KT 9999 FEW035 26/16 Q1018',
+        null,
+        1,
+      ),
+    )
+
+    const getSpy = vi.spyOn(apiClient, 'get').mockImplementation(async (_url, config) => {
+      const icao = (config?.params as { icaoCode?: string } | undefined)
+        ?.icaoCode
+      if (icao === 'SBGL') {
+        return {
+          data: makeMetarResponse(
+            'SBGL',
+            'SBGL 282000Z 19008KT 9999 SCT025 28/21 Q1015',
+            null,
+            1,
+          ),
+        }
+      }
+      return {
+        data: makeMetarResponse(
+          'SBGR',
+          'SBGR 282100Z 15010KT 9999 FEW035 25/16 Q1019',
+          null,
+          1,
+        ),
+      }
+    })
+
+    renderMetarBar(
+      {
+        isBinderView: true,
+        activeTab: 'BINDER',
+        airports,
+        activeAirport: airports[0],
+      },
+      queryClient,
+    )
+
+    // SBGR is already cached, so Carregar METAR should only fetch SBGL
+    fireEvent.click(screen.getByRole('button', { name: 'Carregar METAR' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Atualizar METAR' })).toBeTruthy()
+    })
+
+    expect(getSpy).toHaveBeenCalledTimes(1)
+    expect(getSpy).toHaveBeenCalledWith(
+      '/metar',
+      expect.objectContaining({ params: { icaoCode: 'SBGL' } }),
+    )
+
+    // Once all are loaded, clicking Atualizar METAR refreshes both airports
+    fireEvent.click(screen.getByRole('button', { name: 'Atualizar METAR' }))
+
+    await waitFor(() => {
+      expect(getSpy).toHaveBeenCalledTimes(3)
+    })
+  })
 })

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '@/lib/api/client'
 import {
   CHART_SPECIES_OPTIONS,
+  chartPdfQueryOptions,
   chartsQueryOptions,
   DEFAULT_CHART_SPECIES,
   metarQueryOptions,
@@ -57,6 +58,8 @@ describe('api client and query options', () => {
     const result = await queryClient.fetchQuery(options)
 
     expect(options.queryKey).toEqual(['charts', 'SBGR', 'IFR'])
+    expect(options.staleTime).toBe(2 * 60 * 60 * 1000)
+    expect(options.gcTime).toBe(2 * 60 * 60 * 1000)
     expect(getSpy).toHaveBeenCalledWith(
       '/charts',
       expect.objectContaining({
@@ -96,6 +99,8 @@ describe('api client and query options', () => {
     const result = await queryClient.fetchQuery(options)
 
     expect(options.queryKey).toEqual(['rotaer', 'SBGR'])
+    expect(options.staleTime).toBe(12 * 60 * 60 * 1000)
+    expect(options.gcTime).toBe(12 * 60 * 60 * 1000)
     expect(getSpy).toHaveBeenCalledWith(
       '/rotaer',
       expect.objectContaining({
@@ -136,11 +141,40 @@ describe('api client and query options', () => {
     expect(result).toEqual(responseBody)
   })
 
-  it('disables queries for invalid ICAO codes', () => {
+  it('fetches chart PDFs as ArrayBuffer via Axios mirroring the 2h backend cache with bounded gcTime', async () => {
+    const pdfBytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]).buffer
+    const getSpy = vi
+      .spyOn(apiClient, 'get')
+      .mockResolvedValue({ data: pdfBytes })
+
+    const queryClient = new QueryClient()
+    const options = chartPdfQueryOptions(' https://api.example.com/charts/view/abc ')
+    const result = await queryClient.fetchQuery(options)
+
+    expect(options.queryKey).toEqual([
+      'chart-pdf',
+      'https://api.example.com/charts/view/abc',
+    ])
+    expect(options.staleTime).toBe(2 * 60 * 60 * 1000)
+    expect(options.gcTime).toBe(15 * 60 * 1000)
+    expect(getSpy).toHaveBeenCalledWith(
+      'https://api.example.com/charts/view/abc',
+      expect.objectContaining({
+        responseType: 'arraybuffer',
+        headers: { Accept: 'application/pdf' },
+      }),
+    )
+    expect(result).toBe(pdfBytes)
+  })
+
+  it('disables queries for invalid ICAO codes and invalid PDF URLs', () => {
     expect(chartsQueryOptions('').enabled).toBe(false)
     expect(chartsQueryOptions('SB1').enabled).toBe(false)
     expect(rotaerQueryOptions('').enabled).toBe(false)
     expect(metarQueryOptions('').enabled).toBe(false)
     expect(metarQueryOptions('1234').enabled).toBe(false)
+    expect(chartPdfQueryOptions('').enabled).toBe(false)
+    expect(chartPdfQueryOptions('   ').enabled).toBe(false)
+    expect(chartPdfQueryOptions('#').enabled).toBe(false)
   })
 })
