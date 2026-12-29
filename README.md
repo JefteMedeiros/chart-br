@@ -11,13 +11,26 @@ Outras funcionalidades deverão existir no escopo deste projeto, como a localiza
 
 ## Executando localmente
 
+### Com Docker Compose (recomendado para subir API + Frontend juntos)
+
+Requer Docker com Docker Compose. Crie `apps/backend/.env` a partir de `apps/backend/.env.example` preenchendo `AiswebOptions__ApiKey` e `AiswebOptions__ApiPass`, e execute na raiz do repositório:
+
+```bash
+cp apps/backend/.env.example apps/backend/.env
+docker compose up --build
+```
+
+- **Frontend (Vite HMR):** `http://localhost:5173`
+- **API (.NET 10 com `dotnet watch`):** `http://localhost:5118` (Scalar em `http://localhost:5118/scalar/v1`)
+
 ### Backend (`apps/backend`)
 
 Requer o [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) e credenciais da AISWEB configuradas via user secrets ou variáveis de ambiente (`AiswebOptions__ApiKey` e `AiswebOptions__ApiPass`, veja `apps/backend/.env.example`):
 
 ```bash
 cd apps/backend
-dotnet restore
+dotnet restore chart-br.slnx
+dotnet test chart-br.slnx --no-restore
 dotnet run --launch-profile https
 ```
 

@@ -10,26 +10,26 @@ Antigravity does not auto-load `AGENTS.md` files from subdirectories when opened
 
 | Scope | Guide | Stack |
 | --- | --- | --- |
-| Backend API (`apps/backend/`) | `apps/backend/AGENTS.md` | .NET 10 ASP.NET Core minimal API, AISWEB XML integration, Scalar/OpenAPI |
+| Backend API (`apps/backend/`) | `apps/backend/AGENTS.md` | .NET 10 ASP.NET Core minimal API, AISWEB XML integration, OutputCache, Scalar/OpenAPI, xUnit |
 | Web Frontend (`apps/web/`) | `apps/web/AGENTS.md` | React 19, TypeScript, Vite 8, Tailwind CSS v4, TanStack Router, TanStack Query, Axios, Base UI, Hugeicons, Vitest |
 
 ## Repository Structure
 
-- `apps/backend/` — .NET 10 minimal API exposing `GET /charts`, `GET /charts/view/{id}` (inline PDF proxy), `GET /rotaer`, and `GET /metar`.
+- `apps/backend/` — .NET 10 minimal API exposing `GET /charts`, `GET /charts/view/{id}` (inline PDF proxy), `GET /rotaer`, and `GET /metar`, with xUnit unit and endpoint integration tests under `apps/backend/Tests/`.
 - `apps/web/` — Web application using `pnpm` and the "Avionics Editorial" light/dark design system.
-- `.agents/skills/` — Project-specific agent skills (`wire-api-endpoint`, `web-testing-playbook`).
+- `.agents/skills/` — Project-specific agent skills (`add-aisweb-endpoint`, `backend-testing-playbook`, `wire-api-endpoint`, `web-testing-playbook`).
 
 ## Cross-App Contracts & Testing
 
 - `StandardResponseDto<T>` owns the `results` count on the backend (`0` on errors, total items for `/charts`, `1` for single-resource endpoints). The frontend must render `results` directly and must not recalculate totals from payloads.
-- Always write unit tests for new features and explicit user-specified behaviors. Data-driven features must include tests for happy path, loading, empty, and error states (see `apps/web/AGENTS.md` and `.agents/skills/web-testing-playbook/SKILL.md`).
+- Always write unit/integration tests for new features, bug fixes, and explicit user-specified behaviors across both apps (see `apps/backend/AGENTS.md`, `.agents/skills/backend-testing-playbook/SKILL.md`, `apps/web/AGENTS.md`, and `.agents/skills/web-testing-playbook/SKILL.md`).
 
 ## Quick Verification
 
 Before finishing changes:
 
 - **Web (`apps/web`):** run `pnpm test`, `pnpm lint`, and `pnpm build`.
-- **Backend (`apps/backend`):** run `dotnet build --no-restore` and verify affected endpoints.
+- **Backend (`apps/backend`):** run `dotnet test chart-br.slnx --no-restore` and `dotnet build --no-restore chart-br.slnx`.
 - **Repo root:** run `git diff --check` to catch whitespace issues.
 
 ## Security & Configuration
