@@ -45,6 +45,7 @@ Use `pnpm` (keep `pnpm-lock.yaml`; do not mix `npm` or `yarn` lockfiles).
 Defined in `src/index.css` with light (`:root`) and dark (`.dark` / `[data-theme="dark"]`) themes managed via `ThemeProvider` and `useTheme` in `src/lib/theme.ts`.
 
 - **Tokens:** Use semantic tokens (`bg-canvas`, `bg-surface`, `bg-surface-subtle`, `bg-pdf-stage`, `bg-flap`, `bg-flap-seam`, `border-subtle`, `border-strong`, `border-flap`, `text-primary`, `text-secondary`, `text-muted`, `text-flap`, `accent-primary`, `accent-primary-hover`, `accent-primary-soft`, `accent-on-primary`, `accent-fav`, `status-success`, `status-danger`, and chart category tokens `cat-ground`, `cat-sid`, `cat-star`, `cat-iac`, `cat-area`) and utilities (`shadow-card`, `shadow-floating`, `tabular-data`, `focus-ring-avionics`) instead of raw hex values or generic Tailwind palette colors.
+- **Error & Offline States:** Use neutral gray styling (`text-secondary` for icons and body copy, `text-muted` for secondary status labels, matching `ChartsErrorState`) instead of red (`status-danger`) for error, empty, and offline blocking screens. Reserve `status-danger` for destructive actions or inline form validation errors.
 - **Typography:**
   - `Inter` (`font-sans`) — UI body and controls.
   - `IBM Plex Serif` (`font-display`) — editorial display headlines.
