@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { BrandIcon } from '@/components/BrandIcon'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { cn } from '@/lib/utils'
 
@@ -30,19 +31,20 @@ export function AppHeader({
           aria-label="Chart BR"
           className="inline-flex shrink-0 items-center gap-2 rounded-md focus-visible:outline-none focus-visible:shadow-focus-ring"
         >
+          <BrandIcon className="size-8 sm:hidden" />
           <span
             aria-hidden="true"
-            className="inline-flex items-center gap-1 sm:gap-1.5"
+            className="hidden items-center gap-1.5 sm:inline-flex"
           >
             {WORDMARK_GROUPS.map((group, groupIndex) => (
               <span
                 key={groupIndex}
-                className="inline-flex items-center gap-[2px] sm:gap-[3px]"
+                className="inline-flex items-center gap-[3px]"
               >
                 {group.map((letter, letterIndex) => (
                   <span
                     key={`${groupIndex}-${letterIndex}`}
-                    className="font-board relative inline-flex h-6 w-[19px] items-center justify-center overflow-hidden rounded-[4px] border border-flap bg-flap text-[17px] leading-none font-semibold text-flap uppercase select-none sm:h-7 sm:w-[22px] sm:text-[19px]"
+                    className="font-board relative inline-flex h-7 w-[22px] items-center justify-center overflow-hidden rounded-[4px] border border-flap bg-flap text-[19px] leading-none font-semibold text-flap uppercase select-none"
                   >
                     <span className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-white/[0.05]" />
                     <span className="relative">{letter}</span>
