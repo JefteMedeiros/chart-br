@@ -1,0 +1,16 @@
+# Source control and local tooling
+.git
+.vscode
+.idea
+.DS_Store
+
+# Dependencies and build outputs
+node_modules
+dist
+dist-ssr
+*.log
+
+# Local environment files
+.env
+.env.*
+!.env.example

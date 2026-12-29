@@ -1,11 +1,19 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
-WORKDIR /App
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS base
+WORKDIR /app
 
+FROM base AS dev
+COPY chart-br.csproj ./
+RUN dotnet restore chart-br.csproj
 COPY . ./
-RUN dotnet restore
-RUN dotnet publish -o out
+ENTRYPOINT ["dotnet", "watch", "--non-interactive", "--project", "chart-br.csproj", "run", "--no-launch-profile"]
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
-WORKDIR /App
-COPY --from=build /App/out .
+FROM base AS build
+COPY chart-br.csproj ./
+RUN dotnet restore chart-br.csproj
+COPY . ./
+RUN dotnet publish chart-br.csproj -c Release --no-restore -o /app/out
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+WORKDIR /app
+COPY --from=build /app/out .
 ENTRYPOINT ["dotnet", "chart-br.dll"]
