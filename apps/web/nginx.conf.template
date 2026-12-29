@@ -18,6 +18,27 @@ server {
         image/svg+xml
         application/wasm;
 
+    location = /favicon.svg {
+        default_type image/svg+xml;
+        add_header Cache-Control "no-cache" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        try_files $uri =404;
+    }
+
+    location = /robots.txt {
+        default_type text/plain;
+        add_header Cache-Control "no-cache" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        try_files $uri =404;
+    }
+
+    location = /og-image.png {
+        default_type image/png;
+        add_header Cache-Control "public, max-age=86400" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        try_files $uri =404;
+    }
+
     location = /manifest.webmanifest {
         default_type application/manifest+json;
         add_header Cache-Control "no-cache" always;

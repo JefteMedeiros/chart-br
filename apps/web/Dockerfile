@@ -14,7 +14,9 @@ CMD ["sh", "-c", "pnpm install --frozen-lockfile --prefer-offline && exec pnpm e
 
 FROM base AS build
 ARG VITE_API_BASE_URL
+ARG VITE_SITE_URL
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
+ENV VITE_SITE_URL=${VITE_SITE_URL}
 COPY . ./
 RUN test -n "$VITE_API_BASE_URL" || (echo "ERROR: VITE_API_BASE_URL build arg is required" >&2 && exit 1)
 RUN pnpm build
