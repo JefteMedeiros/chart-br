@@ -16,4 +16,5 @@ RUN dotnet publish chart-br.csproj -c Release --no-restore -o /app/out
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 COPY --from=build /app/out .
-ENTRYPOINT ["dotnet", "chart-br.dll"]
+EXPOSE 8080
+ENTRYPOINT ["sh", "-c", "ASPNETCORE_HTTP_PORTS=${PORT:-${ASPNETCORE_HTTP_PORTS:-8080}} exec dotnet chart-br.dll"]

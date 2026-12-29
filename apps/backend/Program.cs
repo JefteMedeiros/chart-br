@@ -20,6 +20,16 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
     options.ForwardLimit = 1;
 
+    if (builder.Configuration.GetValue<bool>("ForwardedHeaders:TrustAllProxies"))
+    {
+        // Managed PaaS edges (e.g. Railway) terminate TLS on dynamic proxy IPs.
+        // Clearing KnownProxies/KnownIPNetworks trusts the immediate proxy hop
+        // while ForwardLimit = 1 prevents trusting older spoofed hops.
+        options.KnownProxies.Clear();
+        options.KnownIPNetworks.Clear();
+        return;
+    }
+
     // Keep the framework's loopback trust defaults. Docker deployments must add
     // the proxy address as seen by the container (usually its bridge gateway).
     foreach (var address in builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [])
@@ -142,6 +152,12 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
 app.UseRequestTimeouts();
 app.UseRateLimiter();
 app.UseOutputCache();
+
+app.MapGet("/health", (HttpResponse response) =>
+{
+    response.Headers.CacheControl = "no-store";
+    return Results.Ok(new { status = "ok" });
+}).DisableRateLimiting().ExcludeFromDescription();
 
 app.MapChartEndpoints();
 app.MapMetarEndpoints();

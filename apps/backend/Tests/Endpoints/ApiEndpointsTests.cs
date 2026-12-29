@@ -3,6 +3,9 @@ using System.Net.Http.Json;
 using System.Text;
 using chart_br.Dtos;
 using chart_br.Tests.Helpers;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace chart_br.Tests.Endpoints;
 
@@ -49,6 +52,23 @@ public class ApiEndpointsTests
         """;
 
     [Fact]
+    public async Task GetHealth_Returns200OkWithNoStoreWithoutCallingAisweb()
+    {
+        var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.InternalServerError));
+        await using var factory = new ChartBrWebApplicationFactory(handler);
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync("/health");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        Assert.Equal(0, handler.CallCount);
+
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Contains("\"status\":\"ok\"", body);
+    }
+
+    [Fact]
     public async Task GetCharts_ValidRequest_ReturnsTotalResultsNoStoreHeaderAndCachesNormalizedQuery()
     {
         var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
@@ -73,6 +93,60 @@ public class ApiEndpointsTests
         Assert.Equal(2, body.Results);
         Assert.NotNull(body.Data);
         Assert.Equal("http://localhost/charts/view/sbgr-adc-1", body.Data["ADC"][0].DownloadUrl);
+    }
+
+    [Fact]
+    public async Task GetCharts_WithForwardedProtoWhenTrustAllProxiesDisabled_IgnoresUntrustedForwardedProto()
+    {
+        var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(ChartsXml, Encoding.UTF8, "application/xml")
+        });
+        await using var factory = new ChartBrWebApplicationFactory(
+            handler,
+            remoteIpAddress: IPAddress.Parse("10.0.0.5"));
+        using var client = factory.CreateClient();
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/charts?icaoCode=SBGR&especie=IFR");
+        request.Headers.Add("X-Forwarded-Proto", "https");
+        request.Headers.Add("X-Forwarded-For", "203.0.113.10");
+
+        var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<StandardResponseDto<Dictionary<string, List<ChartDto>>>>();
+        Assert.NotNull(body?.Data);
+        Assert.Equal("http://localhost/charts/view/sbgr-adc-1", body.Data["ADC"][0].DownloadUrl);
+    }
+
+    [Fact]
+    public async Task GetCharts_WithForwardedProtoWhenTrustAllProxiesEnabled_UsesHttpsSchemeAndKeepsForwardLimitOne()
+    {
+        var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(ChartsXml, Encoding.UTF8, "application/xml")
+        });
+        await using var factory = new ChartBrWebApplicationFactory(
+            handler,
+            new Dictionary<string, string?> { ["ForwardedHeaders:TrustAllProxies"] = "true" },
+            IPAddress.Parse("10.0.0.5"));
+        using var client = factory.CreateClient();
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/charts?icaoCode=SBGR&especie=IFR");
+        request.Headers.Add("X-Forwarded-Proto", "https");
+        request.Headers.Add("X-Forwarded-For", "203.0.113.10");
+
+        var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<StandardResponseDto<Dictionary<string, List<ChartDto>>>>();
+        Assert.NotNull(body?.Data);
+        Assert.Equal("https://localhost/charts/view/sbgr-adc-1", body.Data["ADC"][0].DownloadUrl);
+
+        var forwardedOptions = factory.Services.GetRequiredService<IOptions<ForwardedHeadersOptions>>().Value;
+        Assert.Equal(1, forwardedOptions.ForwardLimit);
+        Assert.Empty(forwardedOptions.KnownProxies);
+        Assert.Empty(forwardedOptions.KnownIPNetworks);
     }
 
     [Fact]
