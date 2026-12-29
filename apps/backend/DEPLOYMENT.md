@@ -1,16 +1,27 @@
 # Reverse proxy configuration
 
-## Docker Compose
+## Production container
+
+The root `docker-compose.yml` is configured for local full-stack development. For production deployments, build the default (`final`) stage of `apps/backend/Dockerfile`:
 
 Create `/etc/chart-br/api.env` on the server with the AISWEB credentials and
 trusted proxy setting described below. Restrict its permissions with
-`chmod 600 /etc/chart-br/api.env`; the user running Compose must be able to read it.
+`chmod 600 /etc/chart-br/api.env`; the user running Docker must be able to read it.
 Keep this file outside the repository.
 
-From `apps/backend`, run `docker compose up -d --build`.
-The included `docker-compose.yml` publishes HTTP only at `127.0.0.1:8080`
-and restarts the API unless explicitly stopped. After changing credentials,
-run `docker compose up -d --force-recreate api`.
+```bash
+docker build -t chart-br-api ./apps/backend
+docker run -d --name chart-br-api \
+  --restart unless-stopped \
+  -p 127.0.0.1:8080:8080 \
+  --env-file /etc/chart-br/api.env \
+  -e ASPNETCORE_ENVIRONMENT=Production \
+  -e ASPNETCORE_HTTP_PORTS=8080 \
+  chart-br-api
+```
+
+This publishes HTTP only at `127.0.0.1:8080` and restarts the API unless explicitly stopped.
+After changing credentials, recreate the container with the updated `--env-file`.
 
 ## Forwarded headers
 
