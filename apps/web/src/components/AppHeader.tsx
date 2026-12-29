@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { BrandIcon } from '@/components/BrandIcon'
+import { PwaInstallButton } from '@/components/PwaInstallButton'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { cn } from '@/lib/utils'
 
@@ -61,7 +62,8 @@ export function AppHeader({
           </span>
         </Link>
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <PwaInstallButton />
           <ThemeToggle />
           {rightOfThemeToggle}
         </div>
