@@ -3,7 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      href="/icons/apple-touch-icon.png"
+    />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Cartas aeronáuticas AISWEB e relatórios meteorológicos METAR/TAF para simulação de voo."
+    />
+    <meta name="theme-color" content="#FDFCF9" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Chart BR" />
     <title>Chart BR</title>
     <script>
       ;(function () {
@@ -19,6 +34,10 @@
         var root = document.documentElement
         root.classList.toggle('dark', isDark)
         root.dataset.theme = isDark ? 'dark' : 'light'
+        var meta = document.querySelector('meta[name="theme-color"]')
+        if (meta) {
+          meta.setAttribute('content', isDark ? '#181B21' : '#FDFCF9')
+        }
       })()
     </script>
   </head>

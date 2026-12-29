@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#FDFCF9" />
+    <title>Sem conexão — Chart BR</title>
+    <script>
+      ;(function () {
+        var key = 'chart-br-theme'
+        var stored = null
+        try {
+          stored = window.localStorage.getItem(key)
+        } catch (e) {}
+        var isDark =
+          stored === 'dark' ||
+          (stored === 'system' &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches)
+        var root = document.documentElement
+        root.classList.toggle('dark', isDark)
+        root.dataset.theme = isDark ? 'dark' : 'light'
+        var meta = document.querySelector('meta[name="theme-color"]')
+        if (meta) {
+          meta.setAttribute('content', isDark ? '#181B21' : '#FDFCF9')
+        }
+      })()
+    </script>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg-canvas: #f6f5f0;
+        --bg-surface: #fdfcf9;
+        --bg-flap: #1d2026;
+        --border-flap: #323742;
+        --text-flap: #f6f5f0;
+        --flap-seam: #0d0f13;
+        --border-subtle: #e2dfd5;
+        --text-primary: #17191e;
+        --text-secondary: #525763;
+        --text-muted: #818694;
+        --accent-primary: #1b4d89;
+        --accent-primary-hover: #143c6c;
+        --accent-on-primary: #fdfcf9;
+        --shadow-card: 0 1px 2px rgba(23, 25, 30, 0.05),
+          0 4px 12px rgba(23, 25, 30, 0.04);
+      }
+
+      .dark,
+      [data-theme='dark'] {
+        color-scheme: dark;
+        --bg-canvas: #111317;
+        --bg-surface: #181b21;
+        --bg-flap: #0e1015;
+        --border-flap: #2d3340;
+        --text-flap: #f2f1ec;
+        --flap-seam: #050608;
+        --border-subtle: #262b35;
+        --text-primary: #f2f1ec;
+        --text-secondary: #9ca3af;
+        --text-muted: #6b7280;
+        --accent-primary: #5b9bf5;
+        --accent-primary-hover: #7ab0fa;
+        --accent-on-primary: #0d1117;
+        --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4),
+          inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 1rem;
+        background-color: var(--bg-canvas);
+        color: var(--text-primary);
+        font-family:
+          'Inter',
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .card {
+        width: 100%;
+        max-width: 28rem;
+        padding: 2rem 1.5rem;
+        border-radius: 0.75rem;
+        border: 1px solid var(--border-subtle);
+        background-color: var(--bg-surface);
+        box-shadow: var(--shadow-card);
+        text-align: center;
+      }
+
+      .wordmark {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        margin-bottom: 1.5rem;
+      }
+
+      .wordmark-group {
+        display: inline-flex;
+        gap: 2px;
+      }
+
+      .flap {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 26px;
+        border-radius: 4px;
+        border: 1px solid var(--border-flap);
+        background-color: var(--bg-flap);
+        color: var(--text-flap);
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 1;
+        overflow: hidden;
+        user-select: none;
+      }
+
+      .flap::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 1px;
+        background-color: var(--flap-seam);
+      }
+
+      .icon-wrap {
+        margin: 0 auto 0.75rem;
+        color: var(--text-secondary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .badge {
+        display: inline-block;
+        margin-bottom: 0.5rem;
+        font-family:
+          'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+      }
+
+      h1 {
+        margin: 0 0 0.5rem;
+        font-family: 'IBM Plex Serif', Georgia, 'Times New Roman', serif;
+        font-size: 1.5rem;
+        line-height: 1.25;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+
+      p {
+        margin: 0;
+        font-size: 0.875rem;
+        line-height: 1.5;
+        color: var(--text-secondary);
+      }
+
+      button {
+        margin-top: 1.5rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1.25rem;
+        border-radius: 0.375rem;
+        border: 1px solid var(--accent-primary);
+        background-color: var(--accent-primary);
+        color: var(--accent-on-primary);
+        font: inherit;
+        font-size: 0.875rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 140ms ease;
+      }
+
+      button:hover {
+        background-color: var(--accent-primary-hover);
+        border-color: var(--accent-primary-hover);
+      }
+
+      button:focus-visible {
+        outline: 2px solid var(--accent-primary);
+        outline-offset: 2px;
+      }
+
+      .status {
+        margin-top: 0.875rem;
+        font-size: 0.75rem;
+        color: var(--text-muted);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card" role="alertdialog" aria-modal="true" aria-labelledby="offline-title" aria-describedby="offline-description">
+      <div class="wordmark" aria-hidden="true">
+        <span class="wordmark-group">
+          <span class="flap">C</span>
+          <span class="flap">H</span>
+          <span class="flap">A</span>
+          <span class="flap">R</span>
+          <span class="flap">T</span>
+        </span>
+        <span class="wordmark-group">
+          <span class="flap">B</span>
+          <span class="flap">R</span>
+        </span>
+      </div>
+
+      <div class="icon-wrap" aria-hidden="true">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 8.82a15 15 0 0 1 4.17-2.65" />
+          <path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76" />
+          <path d="M16.85 11.25a10 10 0 0 1 2.22 1.68" />
+          <path d="M5 12.859a10 10 0 0 1 5.17-2.69" />
+          <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+          <line x1="12" y1="20" x2="12.01" y2="20" />
+          <line x1="2" y1="2" x2="22" y2="22" />
+        </svg>
+      </div>
+
+      <div class="badge">Offline · Sem conexão</div>
+      <h1 id="offline-title">Sem conexão com a internet</h1>
+      <p id="offline-description">
+        Conecte-se à internet para realizar suas consultas.
+      </p>
+
+      <button type="button" id="retry-btn">Tentar novamente</button>
+      <p class="status" id="status-msg" role="status" aria-live="polite">
+        Aguardando reconexão automática…
+      </p>
+    </main>
+
+    <script>
+      ;(function () {
+        var btn = document.getElementById('retry-btn')
+        var status = document.getElementById('status-msg')
+
+        function reloadIfOnline() {
+          if (navigator.onLine) {
+            window.location.reload()
+          } else if (status) {
+            status.textContent =
+              'Ainda sem conexão. Verifique sua rede e tente novamente.'
+          }
+        }
+
+        if (btn) {
+          btn.addEventListener('click', reloadIfOnline)
+        }
+        window.addEventListener('online', function () {
+          window.location.reload()
+        })
+      })()
+    </script>
+  </body>
+</html>

@@ -5,6 +5,11 @@ export type ResolvedTheme = 'light' | 'dark'
 
 export const THEME_STORAGE_KEY = 'chart-br-theme'
 
+export const THEME_META_COLORS: Record<ResolvedTheme, string> = {
+  light: '#FDFCF9',
+  dark: '#181B21',
+}
+
 export interface ThemeContextValue {
   theme: ThemePreference
   resolvedTheme: ResolvedTheme
@@ -53,6 +58,11 @@ export function applyThemeToDocument(resolvedTheme: ResolvedTheme): void {
   const root = document.documentElement
   root.classList.toggle('dark', resolvedTheme === 'dark')
   root.dataset.theme = resolvedTheme
+
+  const themeColorMeta = document.querySelector('meta[name="theme-color"]')
+  if (themeColorMeta) {
+    themeColorMeta.setAttribute('content', THEME_META_COLORS[resolvedTheme])
+  }
 }
 
 export function useTheme(): ThemeContextValue {
