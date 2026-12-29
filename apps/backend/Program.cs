@@ -48,6 +48,7 @@ builder.Services.AddOutputCache(options =>
 
     options.AddPolicy(CachePolicies.Charts, policy => policy
         .Expire(TimeSpan.FromHours(2))
+        .SetLocking(false)
         .SetVaryByQuery(Array.Empty<string>())
         .VaryByValue(context =>
         {
@@ -61,11 +62,13 @@ builder.Services.AddOutputCache(options =>
 
     options.AddPolicy(CachePolicies.ChartPdf, policy => policy
         .Expire(TimeSpan.FromHours(2))
+        .SetLocking(false)
         .SetVaryByQuery(Array.Empty<string>())
         .SetVaryByRouteValue("id"));
 
     options.AddPolicy(CachePolicies.Rotaer, policy => policy
         .Expire(TimeSpan.FromHours(12))
+        .SetLocking(false)
         .SetVaryByQuery(Array.Empty<string>())
         .VaryByValue(context => new KeyValuePair<string, string>(
             "icao",
@@ -73,6 +76,7 @@ builder.Services.AddOutputCache(options =>
 
     options.AddPolicy(CachePolicies.Metar, policy => policy
         .Expire(TimeSpan.FromMinutes(2))
+        .SetLocking(false)
         .SetVaryByQuery(Array.Empty<string>())
         .VaryByValue(context => new KeyValuePair<string, string>(
             "icao",
