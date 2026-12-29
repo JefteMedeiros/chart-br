@@ -19,7 +19,12 @@ export function AppHeader({
   rightOfThemeToggle,
 }: AppHeaderProps) {
   return (
-    <header className="min-h-14 border-b border-subtle bg-surface transition-colors">
+    <header className="relative z-10 border-b border-subtle bg-surface transition-colors">
+      <div aria-hidden="true" className="flex h-[3px] w-full">
+        <span className="flex-[58] bg-brand-strip-green" />
+        <span className="flex-[20] bg-brand-strip-gold" />
+        <span className="flex-[22] bg-brand-strip-blue" />
+      </div>
       <div
         className={cn(
           'mx-auto flex min-h-14 flex-nowrap items-center justify-between gap-2 px-4 py-2 sm:gap-3 sm:px-8',

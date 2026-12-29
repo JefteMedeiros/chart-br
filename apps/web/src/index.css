@@ -55,6 +55,22 @@
   --shadow-card: 0 1px 2px rgba(23, 25, 30, 0.05), 0 4px 12px rgba(23, 25, 30, 0.04);
   --shadow-floating: 0 8px 24px -4px rgba(23, 25, 30, 0.10), 0 2px 6px rgba(23, 25, 30, 0.05);
 
+  /* Backdrop Cartográfico */
+  --backdrop-grid-line: rgba(23, 25, 30, 0.085);
+  --backdrop-grid-line-subtle: rgba(23, 25, 30, 0.055);
+  --backdrop-glow-emerald: rgba(21, 115, 71, 0.11);
+  --backdrop-glow-cobalt: rgba(27, 77, 137, 0.125);
+  --backdrop-glow-emerald-subtle: rgba(21, 115, 71, 0.06);
+  --backdrop-glow-cobalt-subtle: rgba(27, 77, 137, 0.075);
+  --backdrop-compass-accent: rgba(27, 77, 137, 0.3);
+  --backdrop-compass-emerald: rgba(21, 115, 71, 0.28);
+  --backdrop-compass-line: rgba(23, 25, 30, 0.16);
+
+  /* Faixa Tricolor Superior */
+  --brand-strip-green: #15803D;
+  --brand-strip-gold: #EAB308;
+  --brand-strip-blue: #1B4D89;
+
   /* Foco e Motion */
   --focus-ring: 0 0 0 3px var(--accent-primary-soft);
   --ease-avionics: cubic-bezier(0.2, 0, 0, 1);
@@ -136,6 +152,20 @@
 
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.04);
   --shadow-floating: 0 12px 28px -4px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border-strong);
+
+  --backdrop-grid-line: rgba(242, 241, 236, 0.05);
+  --backdrop-grid-line-subtle: rgba(242, 241, 236, 0.032);
+  --backdrop-glow-emerald: rgba(30, 168, 85, 0.085);
+  --backdrop-glow-cobalt: rgba(91, 155, 245, 0.11);
+  --backdrop-glow-emerald-subtle: rgba(30, 168, 85, 0.045);
+  --backdrop-glow-cobalt-subtle: rgba(91, 155, 245, 0.058);
+  --backdrop-compass-accent: rgba(91, 155, 245, 0.16);
+  --backdrop-compass-emerald: rgba(30, 168, 85, 0.16);
+  --backdrop-compass-line: rgba(242, 241, 236, 0.085);
+
+  --brand-strip-green: #1EA855;
+  --brand-strip-gold: #FACC15;
+  --brand-strip-blue: #5B9BF5;
 }
 
 @theme inline {
@@ -183,6 +213,10 @@
   --color-cat-star: var(--cat-star);
   --color-cat-iac: var(--cat-iac);
   --color-cat-area: var(--cat-area);
+
+  --color-brand-strip-green: var(--brand-strip-green);
+  --color-brand-strip-gold: var(--brand-strip-gold);
+  --color-brand-strip-blue: var(--brand-strip-blue);
 
   /* Compatibilidade UIAble / shadcn */
   --color-background: var(--background);
@@ -262,4 +296,26 @@
 
 @utility focus-ring-avionics {
   box-shadow: var(--focus-ring);
+}
+
+@utility bg-avionics-backdrop {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(640px 440px at 86% 24%, var(--backdrop-glow-cobalt), transparent 72%),
+    radial-gradient(520px 380px at 12% 10%, var(--backdrop-glow-emerald), transparent 70%),
+    linear-gradient(to right, var(--backdrop-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--backdrop-grid-line) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 60px 60px, 60px 60px;
+  background-position: 0 0, 0 0, right bottom, right bottom;
+}
+
+@utility bg-avionics-backdrop-subtle {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(620px 380px at 88% 8%, var(--backdrop-glow-cobalt-subtle), transparent 70%),
+    radial-gradient(480px 320px at 10% 6%, var(--backdrop-glow-emerald-subtle), transparent 68%),
+    linear-gradient(to right, var(--backdrop-grid-line-subtle) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--backdrop-grid-line-subtle) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 60px 60px, 60px 60px;
+  background-position: 0 0, 0 0, right bottom, right bottom;
 }

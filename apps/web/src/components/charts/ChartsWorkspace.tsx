@@ -3,6 +3,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { Link } from '@tanstack/react-router'
 import { AppFooter } from '@/components/AppFooter'
 import { AppHeader } from '@/components/AppHeader'
+import { AvionicsBackdropCompass } from '@/components/AvionicsBackdropCompass'
 import { ChartDetailPane } from '@/components/charts/ChartDetailPane'
 import { ChartsFilterBar } from '@/components/charts/ChartsFilterBar'
 import { ChartsMasterList } from '@/components/charts/ChartsMasterList'
@@ -25,7 +26,8 @@ function ChartsWorkspaceShell() {
   } = useChartsWorkspace()
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="bg-avionics-backdrop-subtle relative flex min-h-dvh flex-col">
+      <AvionicsBackdropCompass variant="subtle" />
       <AppHeader
         maxWidth="6xl"
         rightOfThemeToggle={
@@ -45,7 +47,7 @@ function ChartsWorkspaceShell() {
         }
       />
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-3 px-4 py-4 sm:gap-4 sm:px-8 sm:py-6">
+      <main className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col gap-3 px-4 py-4 sm:gap-4 sm:px-8 sm:py-6">
         <section
           aria-label="Aeródromos do voo e pasta de voo"
           className="flex flex-col gap-2.5 sm:gap-2"

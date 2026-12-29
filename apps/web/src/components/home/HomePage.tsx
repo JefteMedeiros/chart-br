@@ -5,6 +5,7 @@ import { useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { AppFooter } from '@/components/AppFooter'
 import { AppHeader } from '@/components/AppHeader'
+import { AvionicsBackdropCompass } from '@/components/AvionicsBackdropCompass'
 import { FlightRouteForm } from '@/components/home/FlightRouteForm'
 import {
   flightRouteSchema,
@@ -122,10 +123,11 @@ export function HomePage() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="bg-avionics-backdrop relative flex min-h-dvh flex-col">
+      <AvionicsBackdropCompass />
       <AppHeader />
 
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-start gap-5 px-4 pt-6 pb-8 sm:justify-center sm:gap-6 sm:px-8 sm:py-12">
+      <main className="relative z-10 mx-auto flex w-full max-w-3xl flex-1 flex-col justify-start gap-5 px-4 pt-6 pb-8 sm:justify-center sm:gap-6 sm:px-8 sm:py-12">
         <section aria-label="Início da busca" className="flex flex-col gap-1.5">
           <h1 className="font-display text-[26px] leading-[1.18] font-semibold tracking-[-0.02em] text-balance text-primary sm:text-[36px] sm:leading-[1.2]">
             Para onde você quer voar hoje?

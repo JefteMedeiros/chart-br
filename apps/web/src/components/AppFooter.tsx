@@ -10,7 +10,7 @@ interface AppFooterProps {
 
 export function AppFooter({ maxWidth = '5xl' }: AppFooterProps) {
   return (
-    <footer className="border-t border-subtle bg-surface/60 transition-colors">
+    <footer className="relative z-10 border-t border-subtle bg-surface transition-colors">
       <div
         className={cn(
           'mx-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3.5 text-xs leading-relaxed text-muted sm:px-8 sm:py-4',

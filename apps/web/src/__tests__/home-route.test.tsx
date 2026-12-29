@@ -244,5 +244,8 @@ describe('HomeRoute behaviors', () => {
     const initialPressed = themeButton.getAttribute('aria-pressed')
     fireEvent.click(themeButton)
     expect(themeButton.getAttribute('aria-pressed')).not.toBe(initialPressed)
+
+    const pageShell = screen.getByRole('main').parentElement
+    expect(pageShell?.className).toContain('bg-avionics-backdrop')
   })
 })

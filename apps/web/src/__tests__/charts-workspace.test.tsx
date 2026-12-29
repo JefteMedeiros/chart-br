@@ -136,6 +136,9 @@ describe('ChartsWorkspace behaviors', () => {
     expect(screen.getByLabelText('Carregando cartas')).toBeTruthy()
     expect(screen.queryByRole('tablist', { name: 'Filtrar por Tipo' })).toBeNull()
     expect(readRecentAirports()).toEqual([])
+    expect(screen.getByRole('main').parentElement?.className).toContain(
+      'bg-avionics-backdrop-subtle',
+    )
   })
 
   it('uses backend results directly without recalculating counts and saves aerodrome with ROTAER name once both endpoints succeed', async () => {
