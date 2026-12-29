@@ -12,11 +12,11 @@ public static class ChartParameters
             errors.Add(icaoError);
 
         if (string.IsNullOrWhiteSpace(especie))
-            errors.Add("especie is required.");
+            errors.Add("O parâmetro 'especie' é obrigatório.");
         else if (!ChartTypes.TryGetAllowedTypes(especie, out var allowedTypes))
-            errors.Add("especie must be IFR, VFR, or ROTA.");
+            errors.Add("O parâmetro 'especie' deve ser IFR, VFR ou ROTA.");
         else if (tipo is not null && !allowedTypes.Contains(tipo))
-            errors.Add($"Allowed tipo values for {especie.ToUpperInvariant()}: {string.Join(", ", allowedTypes)}.");
+            errors.Add($"Valores permitidos para 'tipo' em {especie.ToUpperInvariant()}: {string.Join(", ", allowedTypes)}.");
 
         return errors;
     }

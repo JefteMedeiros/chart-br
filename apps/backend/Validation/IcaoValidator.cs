@@ -8,10 +8,10 @@ public static class IcaoValidator
     public static string? Validate(string? icaoCode)
     {
         if (string.IsNullOrWhiteSpace(icaoCode))
-            return "icaoCode is required.";
+            return "O código ICAO é obrigatório.";
 
         if (icaoCode.Length != 4 || !icaoCode.All(char.IsAsciiLetter))
-            return "icaoCode must contain exactly four letters.";
+            return "O código ICAO deve conter exatamente quatro letras.";
 
         return null;
     }
