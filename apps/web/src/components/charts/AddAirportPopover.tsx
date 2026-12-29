@@ -24,7 +24,7 @@ import {
 import {
   MAX_ADDITIONAL_AIRPORTS,
   type AddableAirportRole,
-} from '@/lib/charts-mock'
+} from '@/components/charts/charts-workspace-helpers'
 import { cn } from '@/lib/utils'
 
 const ICAO_REGEX = /^[A-Z]{4}$/

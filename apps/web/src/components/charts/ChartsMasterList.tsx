@@ -7,7 +7,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { useChartsWorkspace } from '@/components/charts/charts-workspace-context'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { getChartTipoBadgeClass } from '@/lib/charts-mock'
+import { getChartTipoBadgeClass } from '@/components/charts/charts-workspace-helpers'
 import { cn } from '@/lib/utils'
 
 export function ChartsMasterList() {

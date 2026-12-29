@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AddAirportPopover } from '@/components/charts/AddAirportPopover'
-import { MAX_ADDITIONAL_AIRPORTS } from '@/lib/charts-mock'
+import { MAX_ADDITIONAL_AIRPORTS } from '@/components/charts/charts-workspace-helpers'
 
 describe('AddAirportPopover behaviors', () => {
   afterEach(() => {

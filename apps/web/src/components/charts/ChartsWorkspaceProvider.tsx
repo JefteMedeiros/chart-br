@@ -7,8 +7,13 @@ import {
   getApiErrorMessage,
   ICAO_REGEX,
   mapChartsByType,
+  MAX_ADDITIONAL_AIRPORTS,
   ROLE_SORT_ORDER,
+  TIPO_ORDER,
+  type AddableAirportRole,
+  type ChartItem,
   type ChartsSearchParams,
+  type FlightAirport,
   type ViewState,
 } from '@/components/charts/charts-workspace-helpers'
 import {
@@ -17,14 +22,6 @@ import {
   rotaerQueryOptions,
 } from '@/lib/api/queries'
 import type { ChartSpecies } from '@/lib/api/types'
-import {
-  buildAirportBundle,
-  MAX_ADDITIONAL_AIRPORTS,
-  TIPO_ORDER,
-  type AddableAirportRole,
-  type AirportChartBundle,
-  type ChartItem,
-} from '@/lib/charts-mock'
 import { addRecentAirports } from '@/lib/recent-airports'
 import { useIsDesktop } from '@/lib/use-is-desktop'
 
@@ -37,7 +34,7 @@ export function ChartsWorkspaceProvider({
   search,
   children,
 }: ChartsWorkspaceProviderProps) {
-  const [airports, setAirports] = useState<AirportChartBundle[]>(() =>
+  const [airports, setAirports] = useState<FlightAirport[]>(() =>
     buildInitialAirports(search),
   )
   const [activeTab, setActiveTab] = useState<string>(
@@ -184,7 +181,7 @@ export function ChartsWorkspaceProvider({
         return current
       }
 
-      const next = [...current, buildAirportBundle(code, role)]
+      const next = [...current, { icao: code, role }]
       return next.sort(
         (a, b) =>
           (a.role ? ROLE_SORT_ORDER[a.role] : 99) -

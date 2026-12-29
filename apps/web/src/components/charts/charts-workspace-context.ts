@@ -1,16 +1,16 @@
 import { createContext, use } from 'react'
-import type { ViewState } from '@/components/charts/charts-workspace-helpers'
-import type { ChartSpecies } from '@/lib/api/types'
 import type {
   AddableAirportRole,
-  AirportChartBundle,
   ChartItem,
-} from '@/lib/charts-mock'
+  FlightAirport,
+  ViewState,
+} from '@/components/charts/charts-workspace-helpers'
+import type { ChartSpecies } from '@/lib/api/types'
 
 export interface ChartsWorkspaceContextValue {
-  airports: ReadonlyArray<AirportChartBundle>
+  airports: ReadonlyArray<FlightAirport>
   activeTab: string
-  activeAirport: AirportChartBundle | undefined
+  activeAirport: FlightAirport | undefined
   isBinderView: boolean
   existingIcaos: ReadonlySet<string>
   hasDestination: boolean

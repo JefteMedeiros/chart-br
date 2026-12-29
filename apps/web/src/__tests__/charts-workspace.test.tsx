@@ -541,4 +541,71 @@ describe('ChartsWorkspace behaviors', () => {
     })
     expect(screen.getByRole('tab', { name: /Pasta de Voo \(1\)/i })).toBeTruthy()
   })
+
+  it('shows an unavailable PDF alert and disables Maximizar PDF when a chart has no valid downloadurl', async () => {
+    const chartWithoutUrl: ChartsByTypeDto = {
+      ADC: [
+        {
+          id: 'sbgr-adc-missing',
+          icaoCode: 'SBGR',
+          type: 'ADC',
+          name: 'AERODROME CHART — SEM LINK',
+          downloadurl: '',
+        },
+      ],
+    }
+
+    vi.spyOn(apiClient, 'get').mockImplementation(async (url) => {
+      if (url === '/charts') {
+        return { data: makeChartsResponse('SBGR', 1, chartWithoutUrl) }
+      }
+      return {
+        data: makeRotaerResponse('SBGR', 'Guarulhos', 'São Paulo', 'SP'),
+      }
+    })
+
+    renderCharts({ origin: 'SBGR' })
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Link do PDF indisponível para esta carta.'),
+      ).toBeTruthy()
+    })
+
+    expect(screen.queryByTestId('pdf-viewer')).toBeNull()
+    const maximizeButton = screen.getByRole('button', {
+      name: 'Maximizar PDF',
+    }) as HTMLButtonElement
+    expect(maximizeButton.disabled).toBe(true)
+  })
+
+  it('falls back to pt-BR error copy instead of leaking raw English Axios messages', async () => {
+    const serverHtmlError = Object.assign(
+      new Error('Request failed with status code 503'),
+      {
+        isAxiosError: true,
+        response: {
+          status: 503,
+          data: '<html>Service Unavailable</html>',
+        },
+      },
+    )
+
+    vi.spyOn(apiClient, 'get').mockRejectedValue(serverHtmlError)
+
+    renderCharts({ origin: 'SBGR' })
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Não foi possível carregar as cartas'),
+      ).toBeTruthy()
+    })
+
+    expect(screen.queryByText(/Request failed with status code/i)).toBeNull()
+    expect(
+      screen.getByText(
+        /O serviço de cartas não respondeu ou retornou um código ICAO inválido/i,
+      ),
+    ).toBeTruthy()
+  })
 })

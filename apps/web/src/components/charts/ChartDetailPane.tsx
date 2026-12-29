@@ -21,10 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import {
-  getChartTipoBadgeClass,
-  SAMPLE_CHART_PDF_URL,
-} from '@/lib/charts-mock'
+import { getChartTipoBadgeClass } from '@/components/charts/charts-workspace-helpers'
 import { cn } from '@/lib/utils'
 
 function stepRotation(current: ChartRotation, delta: 90 | -90): ChartRotation {
@@ -61,10 +58,11 @@ export function ChartDetailPane() {
 
   const isPinned = pinnedIds.has(chart.id)
   const pdfTitle = `${chart.icaoCode} ${chart.type} — ${chart.name}`
+  const trimmedDownloadUrl = chart.downloadUrl.trim()
   const pdfUrl =
-    chart.downloadUrl && !chart.downloadUrl.startsWith('#')
-      ? chart.downloadUrl
-      : SAMPLE_CHART_PDF_URL
+    trimmedDownloadUrl !== '' && !trimmedDownloadUrl.startsWith('#')
+      ? trimmedDownloadUrl
+      : null
   const rotation: ChartRotation = rotationsByChartId[chart.id] ?? 0
   const isDialogOpen = isDesktop ? isMaximized : isMobileViewerOpen
 
@@ -137,6 +135,7 @@ export function ChartDetailPane() {
 
                 <Button
                   size="xs"
+                  disabled={!pdfUrl}
                   onClick={() => setIsMaximized(true)}
                   className="gap-1 px-2.5 tracking-[0.2px]"
                 >
@@ -156,15 +155,26 @@ export function ChartDetailPane() {
             </h3>
           </div>
 
-          <PdfChartViewer
-            url={pdfUrl}
-            title={pdfTitle}
-            rotation={rotation}
-            onRotateLeft={() => handleRotate(-90)}
-            onRotateRight={() => handleRotate(90)}
-            onResetRotation={handleResetRotation}
-            className="h-[620px]"
-          />
+          {pdfUrl ? (
+            <PdfChartViewer
+              url={pdfUrl}
+              title={pdfTitle}
+              rotation={rotation}
+              onRotateLeft={() => handleRotate(-90)}
+              onRotateRight={() => handleRotate(90)}
+              onResetRotation={handleResetRotation}
+              className="h-[620px]"
+            />
+          ) : (
+            <div
+              role="alert"
+              className="flex h-[620px] items-center justify-center rounded-lg border border-subtle bg-pdf-stage p-6 text-center"
+            >
+              <span className="text-sm text-secondary">
+                Link do PDF indisponível para esta carta.
+              </span>
+            </div>
+          )}
         </div>
       ) : null}
 
@@ -262,15 +272,26 @@ export function ChartDetailPane() {
           </DialogHeader>
 
           <div className="flex-1 overflow-hidden p-1.5 sm:p-2">
-            <PdfChartViewer
-              url={pdfUrl}
-              title={isDesktop ? `${pdfTitle} (Maximizado)` : pdfTitle}
-              rotation={rotation}
-              onRotateLeft={() => handleRotate(-90)}
-              onRotateRight={() => handleRotate(90)}
-              onResetRotation={handleResetRotation}
-              className="h-full"
-            />
+            {pdfUrl ? (
+              <PdfChartViewer
+                url={pdfUrl}
+                title={isDesktop ? `${pdfTitle} (Maximizado)` : pdfTitle}
+                rotation={rotation}
+                onRotateLeft={() => handleRotate(-90)}
+                onRotateRight={() => handleRotate(90)}
+                onResetRotation={handleResetRotation}
+                className="h-full"
+              />
+            ) : (
+              <div
+                role="alert"
+                className="flex h-full items-center justify-center rounded-lg border border-subtle bg-pdf-stage p-6 text-center"
+              >
+                <span className="text-sm text-secondary">
+                  Link do PDF indisponível para esta carta.
+                </span>
+              </div>
+            )}
           </div>
         </DialogContent>
       </Dialog>

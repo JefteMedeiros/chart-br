@@ -9,7 +9,7 @@ import {
 import { MetarBar } from '@/components/charts/MetarBar'
 import { apiClient } from '@/lib/api/client'
 import type { MetarDto, StandardResponseDto } from '@/lib/api/types'
-import { buildAirportBundle } from '@/lib/charts-mock'
+import type { FlightAirport } from '@/components/charts/charts-workspace-helpers'
 
 function createTestQueryClient() {
   return new QueryClient({
@@ -24,7 +24,7 @@ function createTestQueryClient() {
 function createWorkspaceContextValue(
   overrides: Partial<ChartsWorkspaceContextValue> = {},
 ): ChartsWorkspaceContextValue {
-  const defaultAirports = [buildAirportBundle('SBGR', 'Origem')]
+  const defaultAirports: FlightAirport[] = [{ icao: 'SBGR', role: 'Origem' }]
   return {
     airports: defaultAirports,
     activeTab: 'SBGR',
@@ -258,10 +258,29 @@ describe('MetarBar behaviors', () => {
     expect(getSpy).toHaveBeenCalledTimes(2)
   })
 
+  it('shows a localized pt-BR error when a network or non-API failure occurs without leaking raw English Axios errors', async () => {
+    const networkError = Object.assign(new Error('Network Error'), {
+      isAxiosError: true,
+      code: 'ERR_NETWORK',
+    })
+
+    vi.spyOn(apiClient, 'get').mockRejectedValueOnce(networkError)
+
+    renderMetarBar()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Carregar METAR' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toBe(
+        'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.',
+      )
+    })
+  })
+
   it('loads METARs concurrently for all flight airports in Pasta de Voo and switches between them', async () => {
-    const airports = [
-      buildAirportBundle('SBGR', 'Origem'),
-      buildAirportBundle('SBGL', 'Destino'),
+    const airports: FlightAirport[] = [
+      { icao: 'SBGR', role: 'Origem' },
+      { icao: 'SBGL', role: 'Destino' },
     ]
 
     const getSpy = vi.spyOn(apiClient, 'get').mockImplementation(async (_url, config) => {
