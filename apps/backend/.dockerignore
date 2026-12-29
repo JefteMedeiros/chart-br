@@ -14,6 +14,7 @@
 **/publish
 **/TestResults
 **/*.log
+Tests/
 
 # Local credentials, certificates, and user settings
 **/.env

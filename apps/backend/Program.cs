@@ -148,3 +148,5 @@ app.MapMetarEndpoints();
 app.MapRotaerEndpoints();
 
 app.Run();
+
+public partial class Program;
