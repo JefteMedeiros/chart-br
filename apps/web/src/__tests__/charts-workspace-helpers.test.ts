@@ -1,39 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import {
-  buildInitialAirports,
-  getApiErrorMessage,
-} from '@/components/charts/charts-workspace-helpers'
+import { getApiErrorMessage } from '@/components/charts/charts-workspace-helpers'
 
 describe('charts-workspace-helpers', () => {
-  describe('buildInitialAirports', () => {
-    it('returns minimal flight airport entries from search params without mock payloads', () => {
-      expect(
-        buildInitialAirports({
-          origin: 'SBGR',
-          destination: 'SBGL',
-          alternate: 'SBRJ',
-        }),
-      ).toEqual([
-        { icao: 'SBGR', role: 'Origem' },
-        { icao: 'SBGL', role: 'Destino' },
-        { icao: 'SBRJ', role: 'Alternativo' },
-      ])
-    })
-
-    it('deduplicates identical ICAO params while preserving first assigned role', () => {
-      expect(
-        buildInitialAirports({
-          origin: 'SBGR',
-          destination: 'SBGR',
-          alternate: 'SBKP',
-        }),
-      ).toEqual([
-        { icao: 'SBGR', role: 'Origem' },
-        { icao: 'SBKP', role: 'Alternativo' },
-      ])
-    })
-  })
-
   describe('getApiErrorMessage', () => {
     it('returns trimmed backend error message when present', () => {
       const error = Object.assign(new Error('Request failed'), {

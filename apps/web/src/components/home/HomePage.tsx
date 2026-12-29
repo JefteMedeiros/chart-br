@@ -18,6 +18,7 @@ import {
   DEFAULT_CHART_SPECIES,
   rotaerQueryOptions,
 } from '@/lib/api/queries'
+import { buildFlightAirports, saveFlightAirports } from '@/lib/flight-session'
 import {
   clearRecentAirports,
   readRecentAirports,
@@ -62,17 +63,20 @@ export function HomePage() {
     const destination = data.destination || undefined
     const alternate = data.alternate || undefined
 
+    saveFlightAirports(
+      buildFlightAirports({
+        origin,
+        destination,
+        alternate,
+      }),
+    )
+
     void queryClient.prefetchQuery(
       chartsQueryOptions(origin, DEFAULT_CHART_SPECIES),
     )
     void queryClient.prefetchQuery(rotaerQueryOptions(origin))
     void navigate({
       to: '/charts',
-      search: {
-        origin,
-        destination,
-        alternate,
-      },
     })
   }
 

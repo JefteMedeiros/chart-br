@@ -6,12 +6,18 @@ import type {
   RotaerDto,
   StandardResponseDto,
 } from '@/lib/api/types'
+import type { AirportRole } from '@/lib/flight-session'
+
+export {
+  ICAO_REGEX,
+  MAX_ADDITIONAL_AIRPORTS,
+  ROLE_SORT_ORDER,
+  type AddableAirportRole,
+  type AirportRole,
+  type FlightAirport,
+} from '@/lib/flight-session'
 
 export type ViewState = 'results' | 'loading' | 'empty' | 'error'
-export type AirportRole = 'Origem' | 'Destino' | 'Alternativo' | 'Adicional'
-export type AddableAirportRole = Exclude<AirportRole, 'Origem'>
-
-export const MAX_ADDITIONAL_AIRPORTS = 2
 
 export const TIPO_ORDER = [
   'ADC',
@@ -25,11 +31,6 @@ export const TIPO_ORDER = [
   'ENRC',
 ] as const
 
-export interface FlightAirport {
-  icao: string
-  role?: AirportRole
-}
-
 export interface ChartItem {
   id: string
   icaoCode: string
@@ -38,21 +39,6 @@ export interface ChartItem {
   name: string
   meta: string
   downloadUrl: string
-}
-
-export interface ChartsSearchParams {
-  origin?: string
-  destination?: string
-  alternate?: string
-}
-
-export const ICAO_REGEX = /^[A-Z]{4}$/
-
-export const ROLE_SORT_ORDER: Record<AirportRole, number> = {
-  Origem: 0,
-  Destino: 1,
-  Alternativo: 2,
-  Adicional: 3,
 }
 
 const ERROR_CODE_FALLBACK_MESSAGES: Partial<Record<ResponseErrorCode, string>> =
@@ -65,35 +51,6 @@ const ERROR_CODE_FALLBACK_MESSAGES: Partial<Record<ResponseErrorCode, string>> =
     InvalidResponse: 'Resposta inválida recebida do AISWEB.',
     UpstreamError: 'O serviço AISWEB retornou um erro. Tente novamente.',
   }
-
-export function buildInitialAirports(
-  search: ChartsSearchParams,
-): FlightAirport[] {
-  const entries: FlightAirport[] = []
-  const seen = new Set<string>()
-
-  const pushUnique = (icao: string | undefined, role: AirportRole) => {
-    if (!icao || seen.has(icao)) {
-      return
-    }
-    seen.add(icao)
-    entries.push({ icao, role })
-  }
-
-  pushUnique(search.origin, 'Origem')
-  pushUnique(search.destination, 'Destino')
-  pushUnique(search.alternate, 'Alternativo')
-
-  if (entries.length === 0) {
-    return [
-      { icao: 'SBGR', role: 'Origem' },
-      { icao: 'SBGL', role: 'Destino' },
-      { icao: 'SBRJ', role: 'Alternativo' },
-    ]
-  }
-
-  return entries
-}
 
 export function mapChartsByType(
   data: ChartsByTypeDto | null | undefined,

@@ -12,16 +12,9 @@ import {
   ChartsLoadingSkeleton,
 } from '@/components/charts/ChartsStateViews'
 import { useChartsWorkspace } from '@/components/charts/charts-workspace-context'
-import type { ChartsSearchParams } from '@/components/charts/charts-workspace-helpers'
 import { ChartsWorkspaceProvider } from '@/components/charts/ChartsWorkspaceProvider'
 import { FlightAirportTabs } from '@/components/charts/FlightAirportTabs'
 import { MetarBar } from '@/components/charts/MetarBar'
-
-export type { ChartsSearchParams }
-
-interface ChartsWorkspaceProps {
-  search: ChartsSearchParams
-}
 
 function ChartsWorkspaceShell() {
   const {
@@ -85,9 +78,9 @@ function ChartsWorkspaceShell() {
   )
 }
 
-export function ChartsWorkspace({ search }: ChartsWorkspaceProps) {
+export function ChartsWorkspace() {
   return (
-    <ChartsWorkspaceProvider search={search}>
+    <ChartsWorkspaceProvider>
       <ChartsWorkspaceShell />
     </ChartsWorkspaceProvider>
   )

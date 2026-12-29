@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
 import { ChartsWorkspaceContext } from '@/components/charts/charts-workspace-context'
 import {
-  buildInitialAirports,
   formatAirportSubtitle,
   getApiErrorMessage,
   ICAO_REGEX,
@@ -12,7 +11,6 @@ import {
   TIPO_ORDER,
   type AddableAirportRole,
   type ChartItem,
-  type ChartsSearchParams,
   type FlightAirport,
   type ViewState,
 } from '@/components/charts/charts-workspace-helpers'
@@ -22,23 +20,20 @@ import {
   rotaerQueryOptions,
 } from '@/lib/api/queries'
 import type { ChartSpecies } from '@/lib/api/types'
+import { readFlightAirports, saveFlightAirports } from '@/lib/flight-session'
 import { addRecentAirports } from '@/lib/recent-airports'
 import { useIsDesktop } from '@/lib/use-is-desktop'
 
 interface ChartsWorkspaceProviderProps {
-  search: ChartsSearchParams
   children: ReactNode
 }
 
 export function ChartsWorkspaceProvider({
-  search,
   children,
 }: ChartsWorkspaceProviderProps) {
-  const [airports, setAirports] = useState<FlightAirport[]>(() =>
-    buildInitialAirports(search),
-  )
+  const [airports, setAirports] = useState<FlightAirport[]>(readFlightAirports)
   const [activeTab, setActiveTab] = useState<string>(
-    () => buildInitialAirports(search)[0]?.icao ?? 'SBGR',
+    () => airports[0]?.icao ?? '',
   )
   const [pinnedCharts, setPinnedCharts] = useState<ChartItem[]>([])
 
@@ -66,6 +61,12 @@ export function ChartsWorkspaceProvider({
     activeIcao !== '' &&
     chartsQuery.isSuccess &&
     rotaerQuery.isSuccess
+
+  useEffect(() => {
+    if (airports.length > 0) {
+      saveFlightAirports(airports)
+    }
+  }, [airports])
 
   useEffect(() => {
     if (!isAirportDataLoaded) {

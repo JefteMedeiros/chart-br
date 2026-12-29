@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from '@/components/ThemeProvider'
 import { apiClient } from '@/lib/api/client'
+import { clearFlightAirports, readFlightAirports } from '@/lib/flight-session'
 import { addRecentAirports, clearRecentAirports } from '@/lib/recent-airports'
 import { HomePage } from '@/components/home/HomePage'
 
@@ -33,6 +34,7 @@ function renderHome(queryClient = new QueryClient()) {
 describe('HomeRoute behaviors', () => {
   beforeEach(() => {
     clearRecentAirports()
+    clearFlightAirports()
     navigateMock.mockReset()
   })
 
@@ -125,7 +127,7 @@ describe('HomeRoute behaviors', () => {
     expect(document.activeElement).toBe(submitButton)
   })
 
-  it('starts concurrent /charts (IFR) and /rotaer prefetches when clicking Buscar cartas', async () => {
+  it('saves flight airports to session storage, navigates cleanly to /charts without URL params, and prefetches /charts and /rotaer', async () => {
     const getSpy = vi.spyOn(apiClient, 'get').mockResolvedValue({
       data: {
         success: true,
@@ -138,20 +140,28 @@ describe('HomeRoute behaviors', () => {
 
     renderHome()
 
-    const originInput = screen.getByLabelText(/DEP · Origem/i)
-    fireEvent.input(originInput, { target: { value: 'sbgr' } })
+    fireEvent.input(screen.getByLabelText(/DEP · Origem/i), {
+      target: { value: 'sbgr' },
+    })
+    fireEvent.input(screen.getByLabelText(/DEST · Opcional/i), {
+      target: { value: 'sbgl' },
+    })
+    fireEvent.input(screen.getByLabelText(/ALTN · Opcional/i), {
+      target: { value: 'sbrj' },
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Buscar cartas' }))
 
     await waitFor(() => {
       expect(navigateMock).toHaveBeenCalledWith({
         to: '/charts',
-        search: {
-          origin: 'SBGR',
-          destination: undefined,
-          alternate: undefined,
-        },
       })
     })
+
+    expect(readFlightAirports()).toEqual([
+      { icao: 'SBGR', role: 'Origem' },
+      { icao: 'SBGL', role: 'Destino' },
+      { icao: 'SBRJ', role: 'Alternativo' },
+    ])
 
     expect(getSpy).toHaveBeenCalledWith(
       '/charts',

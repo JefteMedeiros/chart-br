@@ -10,6 +10,13 @@ import type {
   RotaerDto,
   StandardResponseDto,
 } from '@/lib/api/types'
+import {
+  buildFlightAirports,
+  clearFlightAirports,
+  readFlightAirports,
+  saveFlightAirports,
+  type FlightRouteInput,
+} from '@/lib/flight-session'
 import { clearRecentAirports, readRecentAirports } from '@/lib/recent-airports'
 import { ChartsWorkspace } from '@/components/charts/ChartsWorkspace'
 
@@ -36,13 +43,15 @@ function createTestQueryClient() {
 }
 
 function renderCharts(
-  search: { origin?: string; destination?: string; alternate?: string },
+  route: FlightRouteInput,
   queryClient = createTestQueryClient(),
 ) {
+  saveFlightAirports(buildFlightAirports(route))
+
   return render(
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <ChartsWorkspace search={search} />
+        <ChartsWorkspace />
       </ThemeProvider>
     </QueryClientProvider>,
   )
@@ -102,6 +111,7 @@ function makeRotaerResponse(
 describe('ChartsWorkspace behaviors', () => {
   beforeEach(() => {
     clearRecentAirports()
+    clearFlightAirports()
   })
 
   afterEach(() => {
@@ -493,13 +503,17 @@ describe('ChartsWorkspace behaviors', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('tab', { name: /SBKP · Destino/i })).toBeTruthy()
+      expect(readFlightAirports()).toEqual([
+        { icao: 'SBGR', role: 'Origem' },
+        { icao: 'SBKP', role: 'Destino' },
+      ])
       expect(readRecentAirports()).toEqual([
         { icao: 'SBKP', name: 'Viracopos' },
         { icao: 'SBGR', name: 'Guarulhos' },
       ])
     })
 
-    // Pin SBKP's chart, then remove SBKP tab -> pinned chart is cleared, tab is gone, recents remain (add-only)
+    // Pin SBKP's chart, then remove SBKP tab -> pinned chart is cleared, tab is gone, session updated, recents remain (add-only)
     fireEvent.click(
       screen.getByRole('button', {
         name: 'Fixar AERODROME CHART — SBKP na Pasta de Voo',
@@ -513,11 +527,76 @@ describe('ChartsWorkspace behaviors', () => {
 
     expect(screen.queryByRole('tab', { name: /SBKP · Destino/i })).toBeNull()
     expect(screen.getByRole('tab', { name: /Pasta de Voo \(0\)/i })).toBeTruthy()
+    expect(readFlightAirports()).toEqual([{ icao: 'SBGR', role: 'Origem' }])
     // SBKP stays in recents (add-only), while SBGR becomes top again when fallback tab activates
     expect(readRecentAirports()).toEqual([
       { icao: 'SBGR', name: 'Guarulhos' },
       { icao: 'SBKP', name: 'Viracopos' },
     ])
+  })
+
+  it('persists added Alternativo and Adicional airports across workspace remounts (page reload)', async () => {
+    vi.spyOn(apiClient, 'get').mockImplementation(async (url, config) => {
+      const icao =
+        (config?.params as { icaoCode?: string } | undefined)?.icaoCode ??
+        'SBGR'
+      if (url === '/charts') {
+        return { data: makeChartsResponse(icao, 1) }
+      }
+      return {
+        data: makeRotaerResponse(icao, `Aeroporto ${icao}`, 'São Paulo', 'SP'),
+      }
+    })
+
+    const { unmount } = renderCharts({ origin: 'SBGR' })
+
+    await waitFor(() => {
+      expect(screen.getByText('1 carta')).toBeTruthy()
+    })
+
+    // Add Alternativo
+    fireEvent.click(screen.getByRole('button', { name: /Adicionar aeródromo/i }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Alternativo (ALTN)' }))
+    fireEvent.input(screen.getByLabelText(/Código ICAO/i), {
+      target: { value: 'sbrj' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('tab', { name: /SBRJ · Alternativo/i }),
+      ).toBeTruthy()
+    })
+
+    // Add Adicional
+    fireEvent.click(screen.getByRole('button', { name: /Adicionar aeródromo/i }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Adicional' }))
+    fireEvent.input(screen.getByLabelText(/Código ICAO/i), {
+      target: { value: 'sbkp' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
+
+    await waitFor(() => {
+      expect(readFlightAirports()).toEqual([
+        { icao: 'SBGR', role: 'Origem' },
+        { icao: 'SBRJ', role: 'Alternativo' },
+        { icao: 'SBKP', role: 'Adicional' },
+      ])
+    })
+
+    // Simulate full page reload by unmounting and rendering a fresh workspace without re-seeding
+    unmount()
+    render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <ThemeProvider>
+          <ChartsWorkspace />
+        </ThemeProvider>
+      </QueryClientProvider>,
+    )
+
+    expect(screen.getByRole('tab', { name: /SBGR · Origem/i })).toBeTruthy()
+    expect(screen.getByRole('tab', { name: /SBRJ · Alternativo/i })).toBeTruthy()
+    expect(screen.getByRole('tab', { name: /SBKP · Adicional/i })).toBeTruthy()
   })
 
   it('defers PDF rendering on mobile viewports until a chart is tapped, then opens and closes the full-screen viewer', async () => {
