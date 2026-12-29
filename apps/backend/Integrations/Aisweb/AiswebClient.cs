@@ -137,8 +137,8 @@ public class AiswebClient(HttpClient httpClient, IOptions<AiswebClientConfig> op
         cache.Set(ChartCacheKeyPrefix + id, downloadUrl, new MemoryCacheEntryOptions
         {
             Size = 1,
-            SlidingExpiration = TimeSpan.FromHours(2),
-            AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(6)
+            SlidingExpiration = TimeSpan.FromHours(4),
+            AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(8)
         });
 
         return chartUrlPrefix + Uri.EscapeDataString(id);

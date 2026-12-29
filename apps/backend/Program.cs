@@ -38,7 +38,46 @@ builder.Services.AddCors(options =>
     options.AddDefaultPolicy(policy => policy
         .WithOrigins(corsOrigins)
         .WithMethods(HttpMethods.Get)
-        .AllowAnyHeader()));
+        .AllowAnyHeader()
+        .SetPreflightMaxAge(TimeSpan.FromHours(1))));
+
+builder.Services.AddOutputCache(options =>
+{
+    options.SizeLimit = 200 * 1024 * 1024;
+    options.MaximumBodySize = 15 * 1024 * 1024;
+
+    options.AddPolicy(CachePolicies.Charts, policy => policy
+        .Expire(TimeSpan.FromHours(2))
+        .SetVaryByQuery(Array.Empty<string>())
+        .VaryByValue(context =>
+        {
+            var query = context.Request.Query;
+            var icao = query["icaoCode"].ToString().Trim().ToUpperInvariant();
+            var especie = query["especie"].ToString().Trim().ToUpperInvariant();
+            var tipo = query["tipo"].ToString().Trim().ToUpperInvariant();
+            var prefix = $"{context.Request.Scheme}://{context.Request.Host}{context.Request.PathBase}";
+            return new KeyValuePair<string, string>("charts", $"{prefix}|{icao}|{especie}|{tipo}");
+        }));
+
+    options.AddPolicy(CachePolicies.ChartPdf, policy => policy
+        .Expire(TimeSpan.FromHours(2))
+        .SetVaryByQuery(Array.Empty<string>())
+        .SetVaryByRouteValue("id"));
+
+    options.AddPolicy(CachePolicies.Rotaer, policy => policy
+        .Expire(TimeSpan.FromHours(12))
+        .SetVaryByQuery(Array.Empty<string>())
+        .VaryByValue(context => new KeyValuePair<string, string>(
+            "icao",
+            context.Request.Query["icaoCode"].ToString().Trim().ToUpperInvariant())));
+
+    options.AddPolicy(CachePolicies.Metar, policy => policy
+        .Expire(TimeSpan.FromMinutes(2))
+        .SetVaryByQuery(Array.Empty<string>())
+        .VaryByValue(context => new KeyValuePair<string, string>(
+            "icao",
+            context.Request.Query["icaoCode"].ToString().Trim().ToUpperInvariant())));
+});
 
 builder.Services.AddOptions<AiswebClientConfig>()
     .Bind(builder.Configuration.GetSection(key: "AiswebOptions"))
@@ -98,6 +137,7 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
 
 app.UseRequestTimeouts();
 app.UseRateLimiter();
+app.UseOutputCache();
 
 app.MapChartEndpoints();
 app.MapMetarEndpoints();

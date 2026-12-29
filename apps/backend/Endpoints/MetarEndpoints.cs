@@ -12,6 +12,7 @@ public static class MetarEndpoints
         app.MapGet("/metar", async (
             string? icaoCode,
             AiswebClient aiswebClient,
+            HttpResponse response,
             CancellationToken cancellationToken) =>
         {
             icaoCode = IcaoValidator.Normalize(icaoCode);
@@ -22,13 +23,14 @@ public static class MetarEndpoints
             var data = await aiswebClient.GetMetarAsync(icaoCode!, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
 
+            response.Headers.CacheControl = "no-store";
             return Results.Ok(new StandardResponseDto<MetarDto>
             {
                 Success = true,
                 Data = data,
                 Results = 1
             });
-        }).WithTags("Metar");
+        }).WithTags("Metar").CacheOutput(CachePolicies.Metar);
 
         return app;
     }

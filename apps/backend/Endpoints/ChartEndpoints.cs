@@ -17,6 +17,7 @@ public static class ChartEndpoints
             string? tipo,
             AiswebClient aiswebClient,
             HttpRequest request,
+            HttpResponse response,
             CancellationToken cancellationToken) =>
         {
             icaoCode = IcaoValidator.Normalize(icaoCode);
@@ -36,13 +37,14 @@ public static class ChartEndpoints
             var data = await aiswebClient.GetChartsAsync(icaoCode!, especie!, chartUrlPrefix, tipo, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
 
+            response.Headers.CacheControl = "no-store";
             return Results.Ok(new StandardResponseDto<IReadOnlyDictionary<string, List<ChartDto>>>
             {
                 Success = true,
                 Data = data,
                 Results = data.Values.Sum(charts => charts.Count)
             });
-        });
+        }).CacheOutput(CachePolicies.Charts);
 
         group.MapGet("/view/{id}", async (
             string id,
@@ -55,8 +57,9 @@ public static class ChartEndpoints
 
             response.Headers.ContentDisposition = "inline";
             response.Headers.XContentTypeOptions = "nosniff";
-            return Results.File(bytes, "application/pdf", enableRangeProcessing: true);
-        });
+            response.Headers.CacheControl = "public, max-age=7200";
+            return Results.File(bytes, "application/pdf", enableRangeProcessing: false);
+        }).CacheOutput(CachePolicies.ChartPdf);
 
         return app;
     }
