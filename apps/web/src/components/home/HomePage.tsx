@@ -25,10 +25,12 @@ import {
   readRecentAirports,
   type RecentAirport,
 } from '@/lib/recent-airports'
+import { useIsDesktop } from '@/lib/use-is-desktop'
 
 export function HomePage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const isDesktop = useIsDesktop()
   const [recentAirports, setRecentAirports] =
     useState<RecentAirport[]>(readRecentAirports)
   const [activeField, setActiveField] = useState<RouteField>('origin')
@@ -111,10 +113,17 @@ export function HomePage() {
     })
     setActiveField(nextActiveField)
 
-    if (focusField) {
-      setFocus(focusField)
-    } else {
-      submitButtonRef.current?.focus()
+    const isTouchPointer =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(pointer: coarse)').matches
+
+    if (isDesktop && !isTouchPointer) {
+      if (focusField) {
+        setFocus(focusField)
+      } else {
+        submitButtonRef.current?.focus()
+      }
     }
   }
 
@@ -123,11 +132,11 @@ export function HomePage() {
   }
 
   return (
-    <div className="bg-avionics-backdrop relative flex min-h-dvh flex-col">
+    <div className="bg-avionics-backdrop relative flex min-h-dvh flex-col overflow-x-clip">
       <AvionicsBackdropCompass />
       <AppHeader />
 
-      <main className="relative z-10 mx-auto flex w-full max-w-3xl flex-1 flex-col justify-start gap-5 px-4 pt-6 pb-8 sm:justify-center sm:gap-6 sm:px-8 sm:py-12">
+      <main className="relative z-10 mx-auto flex w-full max-w-3xl flex-1 flex-col justify-start gap-4 px-4 pt-5 pb-6 sm:justify-center sm:gap-6 sm:px-8 sm:py-12">
         <section aria-label="Início da busca" className="flex flex-col gap-1.5">
           <h1 className="font-display text-[26px] leading-[1.18] font-semibold tracking-[-0.02em] text-balance text-primary sm:text-[36px] sm:leading-[1.2]">
             Para onde você quer voar hoje?

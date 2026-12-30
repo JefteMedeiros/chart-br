@@ -101,7 +101,7 @@ describe('HomeRoute behaviors', () => {
     ).toBeNull()
   })
 
-  it('fills origin -> destination -> alternate sequentially from recent chips and focuses Buscar cartas once all are filled', () => {
+  it('fills origin -> destination -> alternate sequentially from recent chips and focuses next inputs then Buscar cartas on desktop', async () => {
     addRecentAirports([
       { icao: 'SBGR', name: 'Guarulhos' },
       { icao: 'SBGL', name: 'Galeão' },
@@ -117,14 +117,92 @@ describe('HomeRoute behaviors', () => {
     fireEvent.click(screen.getByRole('button', { name: /SBGR/i }))
     expect(originInput.value).toBe('SBGR')
     expect(destInput.value).toBe('')
+    await waitFor(() => {
+      expect(document.activeElement).toBe(destInput)
+    })
 
     fireEvent.click(screen.getByRole('button', { name: /SBGL/i }))
     expect(destInput.value).toBe('SBGL')
     expect(altInput.value).toBe('')
+    await waitFor(() => {
+      expect(document.activeElement).toBe(altInput)
+    })
 
     fireEvent.click(screen.getByRole('button', { name: /SBRJ/i }))
     expect(altInput.value).toBe('SBRJ')
     expect(document.activeElement).toBe(submitButton)
+  })
+
+  it('does not focus inputs on mobile when selecting recent aerodromes until the user taps an input', async () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }))
+    const inputFocusSpy = vi.spyOn(HTMLInputElement.prototype, 'focus')
+
+    addRecentAirports([
+      { icao: 'SBGR', name: 'Guarulhos' },
+      { icao: 'SBGL', name: 'Galeão' },
+      { icao: 'SBRJ', name: 'Santos Dumont' },
+    ])
+    renderHome()
+
+    const originInput = screen.getByLabelText(/DEP · Origem/i) as HTMLInputElement
+    const destInput = screen.getByLabelText(/DEST · Opcional/i) as HTMLInputElement
+    const altInput = screen.getByLabelText(/ALTN · Opcional/i) as HTMLInputElement
+
+    fireEvent.click(screen.getByRole('button', { name: /SBGR/i }))
+    fireEvent.click(screen.getByRole('button', { name: /SBGL/i }))
+    fireEvent.click(screen.getByRole('button', { name: /SBRJ/i }))
+
+    // Flush react-hook-form's internal setTimeout-based setFocus queue
+    await new Promise((resolve) => setTimeout(resolve, 25))
+
+    expect(originInput.value).toBe('SBGR')
+    expect(destInput.value).toBe('SBGL')
+    expect(altInput.value).toBe('SBRJ')
+    expect(inputFocusSpy).not.toHaveBeenCalled()
+    expect(document.activeElement).not.toBe(originInput)
+    expect(document.activeElement).not.toBe(destInput)
+    expect(document.activeElement).not.toBe(altInput)
+
+    // Explicitly tapping/focusing an input still works normally on mobile
+    destInput.focus()
+    expect(inputFocusSpy).toHaveBeenCalledTimes(1)
+    expect(document.activeElement).toBe(destInput)
+  })
+
+  it('does not auto-focus inputs on coarse-pointer touch devices when selecting recent aerodromes', async () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+      matches: query === '(min-width: 1024px)' || query === '(pointer: coarse)',
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }))
+    const inputFocusSpy = vi.spyOn(HTMLInputElement.prototype, 'focus')
+
+    addRecentAirports([{ icao: 'SBGR', name: 'Guarulhos' }])
+    renderHome()
+
+    const originInput = screen.getByLabelText(/DEP · Origem/i) as HTMLInputElement
+    const destInput = screen.getByLabelText(/DEST · Opcional/i) as HTMLInputElement
+
+    fireEvent.click(screen.getByRole('button', { name: /SBGR/i }))
+    await new Promise((resolve) => setTimeout(resolve, 25))
+
+    expect(originInput.value).toBe('SBGR')
+    expect(inputFocusSpy).not.toHaveBeenCalled()
+    expect(document.activeElement).not.toBe(destInput)
   })
 
   it('saves flight airports to session storage, navigates cleanly to /charts without URL params, and prefetches /charts and /rotaer', async () => {

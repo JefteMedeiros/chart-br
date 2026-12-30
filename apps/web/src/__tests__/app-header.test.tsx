@@ -28,7 +28,7 @@ describe('AppHeader responsive branding', () => {
     cleanup()
   })
 
-  it('renders the compact BrandIcon for mobile and the split-flap wordmark for sm+ screens inside the Chart BR home link', () => {
+  it('renders the split-flap CHART BR wordmark across mobile and desktop viewports inside the home link', () => {
     render(
       <ThemeProvider>
         <AppHeader rightOfThemeToggle={<span>Nova busca</span>} />
@@ -36,17 +36,13 @@ describe('AppHeader responsive branding', () => {
     )
 
     const brandLink = screen.getByRole('link', { name: 'Chart BR' })
-    const mobileLogo = brandLink.querySelector('svg')
-    const desktopWordmark = brandLink.querySelector('span[aria-hidden="true"]')
+    const wordmark = brandLink.querySelector('span[aria-hidden="true"]')
 
-    expect(mobileLogo).toBeTruthy()
-    expect(mobileLogo?.getAttribute('aria-hidden')).toBe('true')
-    expect(mobileLogo?.getAttribute('class')).toContain('sm:hidden')
-
-    expect(desktopWordmark).toBeTruthy()
-    expect(desktopWordmark?.getAttribute('class')).toContain('hidden')
-    expect(desktopWordmark?.getAttribute('class')).toContain('sm:inline-flex')
-    expect(desktopWordmark?.textContent).toBe('CHARTBR')
+    expect(brandLink.querySelector('svg')).toBeNull()
+    expect(wordmark).toBeTruthy()
+    expect(wordmark?.getAttribute('class')).toContain('inline-flex')
+    expect(wordmark?.getAttribute('class')).not.toContain('hidden')
+    expect(wordmark?.textContent).toBe('CHARTBR')
 
     expect(screen.getByText('Nova busca')).toBeTruthy()
 

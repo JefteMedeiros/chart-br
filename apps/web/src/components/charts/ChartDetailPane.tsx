@@ -213,19 +213,19 @@ export function ChartDetailPane() {
               <DialogClose
                 render={
                   <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-9 shrink-0 gap-1 border-subtle px-2.5"
+                    variant="ghost"
+                    size="icon-lg"
+                    aria-label="Voltar"
+                    className="-ml-1.5 shrink-0 text-secondary hover:text-primary"
                   />
                 }
               >
                 <HugeiconsIcon
                   icon={ArrowLeft01Icon}
-                  size={16}
+                  size={20}
                   strokeWidth={1.8}
                   aria-hidden="true"
                 />
-                <span>Voltar</span>
               </DialogClose>
             ) : null}
 
@@ -250,8 +250,8 @@ export function ChartDetailPane() {
 
             {!isDesktop ? (
               <Button
-                variant="outline"
-                size="icon"
+                variant="ghost"
+                size="icon-lg"
                 onClick={() => togglePin(chart.id)}
                 aria-pressed={isPinned}
                 aria-label={
@@ -260,15 +260,15 @@ export function ChartDetailPane() {
                     : `Fixar ${chart.name} na Pasta de Voo`
                 }
                 className={cn(
-                  'size-9 shrink-0 border-subtle',
+                  '-mr-1.5 shrink-0',
                   isPinned
-                    ? 'border-accent-fav bg-accent-fav-soft text-accent-fav hover:border-accent-fav'
-                    : 'text-secondary hover:border-accent-fav hover:text-accent-fav',
+                    ? 'bg-accent-fav-soft text-accent-fav hover:bg-accent-fav-soft hover:text-accent-fav'
+                    : 'text-secondary hover:text-accent-fav',
                 )}
               >
                 <HugeiconsIcon
                   icon={isPinned ? BookmarkCheck02Icon : Bookmark02Icon}
-                  size={17}
+                  size={19}
                   strokeWidth={1.8}
                   aria-hidden="true"
                 />
@@ -290,7 +290,12 @@ export function ChartDetailPane() {
             )}
           </DialogHeader>
 
-          <div className="flex-1 overflow-hidden p-1.5 sm:p-2">
+          <div
+            className={cn(
+              'flex-1 overflow-hidden',
+              isDesktop ? 'p-2' : 'p-0',
+            )}
+          >
             {pdfUrl ? (
               <PdfChartViewer
                 url={pdfUrl}
@@ -299,12 +304,17 @@ export function ChartDetailPane() {
                 onRotateLeft={() => handleRotate(-90)}
                 onRotateRight={() => handleRotate(90)}
                 onResetRotation={handleResetRotation}
-                className="h-full"
+                className={cn('h-full', !isDesktop && 'rounded-none border-0')}
               />
             ) : (
               <div
                 role="alert"
-                className="flex h-full items-center justify-center rounded-lg border border-subtle bg-pdf-stage p-6 text-center"
+                className={cn(
+                  'flex h-full items-center justify-center bg-pdf-stage p-6 text-center',
+                  isDesktop
+                    ? 'rounded-lg border border-subtle'
+                    : 'rounded-none border-0',
+                )}
               >
                 <span className="text-sm text-secondary">
                   Link do PDF indisponível para esta carta.

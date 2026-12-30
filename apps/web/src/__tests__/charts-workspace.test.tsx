@@ -27,8 +27,16 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 
 vi.mock('@/components/charts/PdfChartViewer', () => ({
-  PdfChartViewer: ({ title }: { title: string }) => (
-    <div data-testid="pdf-viewer">{title}</div>
+  PdfChartViewer: ({
+    title,
+    className,
+  }: {
+    title: string
+    className?: string
+  }) => (
+    <div data-testid="pdf-viewer" className={className}>
+      {title}
+    </div>
   ),
 }))
 
@@ -638,20 +646,34 @@ describe('ChartsWorkspace behaviors', () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByTestId('pdf-viewer').textContent).toBe(
-        'SBGR ADC — AERODROME CHART — SBGR',
-      )
+      const pdfViewer = screen.getByTestId('pdf-viewer')
+      expect(pdfViewer.textContent).toBe('SBGR ADC — AERODROME CHART — SBGR')
+      expect(pdfViewer.className).toContain('rounded-none')
+      expect(pdfViewer.className).toContain('border-0')
+      expect(pdfViewer.parentElement?.className).toContain('p-0')
     })
 
-    // Pin button inside the mobile viewer header toggles pressed state
+    // Pin button inside the mobile viewer header is icon-only ghost with no border and toggles pressed state
     const mobilePinButton = screen.getByRole('button', {
       name: 'Fixar AERODROME CHART — SBGR na Pasta de Voo',
     })
+    expect(mobilePinButton.textContent?.trim()).toBe('')
+    expect(mobilePinButton.className).toContain('border-transparent')
+    expect(mobilePinButton.className).not.toContain('border-subtle')
+    expect(mobilePinButton.className).not.toContain('border-strong')
     fireEvent.click(mobilePinButton)
     expect(mobilePinButton.getAttribute('aria-pressed')).toBe('true')
+    expect(mobilePinButton.className).not.toContain('border-accent-fav')
+
+    // Mobile back button is icon-only ghost with no visible Voltar text or border
+    const backButton = screen.getByRole('button', { name: 'Voltar' })
+    expect(backButton.textContent?.trim()).toBe('')
+    expect(backButton.className).toContain('border-transparent')
+    expect(backButton.className).not.toContain('border-subtle')
+    expect(backButton.className).not.toContain('border-strong')
 
     // Clicking Voltar closes the mobile viewer dialog and reveals updated Pasta de Voo count
-    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
+    fireEvent.click(backButton)
 
     await waitFor(() => {
       expect(screen.queryByTestId('pdf-viewer')).toBeNull()

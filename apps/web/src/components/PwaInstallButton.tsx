@@ -22,9 +22,13 @@ import { cn } from '@/lib/utils'
 
 interface PwaInstallButtonProps {
   className?: string
+  compactOnMobile?: boolean
 }
 
-export function PwaInstallButton({ className }: PwaInstallButtonProps) {
+export function PwaInstallButton({
+  className,
+  compactOnMobile = false,
+}: PwaInstallButtonProps) {
   const { availability, status } = usePwaInstall()
   const [iosGuideOpen, setIosGuideOpen] = useState(false)
 
@@ -82,7 +86,8 @@ export function PwaInstallButton({ className }: PwaInstallButtonProps) {
         }
         title="Instalar o Chart BR como aplicativo"
         className={cn(
-          'group/install h-9 gap-1.5 border-accent-primary/30 bg-surface py-0 pr-2.5 pl-1.5 text-xs leading-4 font-semibold tracking-[0.15px] text-primary shadow-card transition-all duration-fast ease-avionics hover:border-accent-primary/60 hover:bg-accent-primary-soft hover:text-accent-primary active:scale-[0.98] disabled:border-accent-primary/25 disabled:bg-surface disabled:text-secondary motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-auto sm:gap-2 sm:py-1 sm:pr-2.5 sm:pl-1.5',
+          'group/install h-9 border-accent-primary/30 bg-surface py-0 text-xs leading-4 font-semibold tracking-[0.15px] text-primary shadow-card transition-all duration-fast ease-avionics hover:border-accent-primary/60 hover:bg-accent-primary-soft hover:text-accent-primary active:scale-[0.98] disabled:border-accent-primary/25 disabled:bg-surface disabled:text-secondary motion-reduce:transition-none motion-reduce:active:scale-100 sm:h-auto sm:w-auto sm:gap-2 sm:py-1 sm:pr-2.5 sm:pl-1.5',
+          compactOnMobile ? 'size-9 gap-0 px-0' : 'gap-1.5 pr-2.5 pl-1.5',
           className,
         )}
       >
@@ -104,10 +109,14 @@ export function PwaInstallButton({ className }: PwaInstallButtonProps) {
           />
         </span>
         {isInstalling ? (
-          <span>Instalando...</span>
+          <span className={compactOnMobile ? 'hidden sm:inline' : undefined}>
+            Instalando...
+          </span>
         ) : (
           <>
-            <span className="sm:hidden">Instalar</span>
+            {!compactOnMobile ? (
+              <span className="sm:hidden">Instalar</span>
+            ) : null}
             <span className="hidden sm:inline">Instalar app</span>
           </>
         )}

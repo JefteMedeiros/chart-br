@@ -16,7 +16,7 @@ export const Route = createRootRoute({
 
 function RootLayout() {
   return (
-    <div className="min-h-screen bg-canvas text-primary transition-colors">
+    <div className="min-h-dvh bg-canvas text-primary transition-colors">
       <ConnectivityGuard>
         <Outlet />
       </ConnectivityGuard>

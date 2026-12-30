@@ -82,7 +82,7 @@ describe('PdfChartViewer caching and states', () => {
       </QueryClientProvider>,
     )
 
-    expect(screen.getByText('Carregando carta PDF...')).toBeTruthy()
+    expect(screen.getByText('Carregando carta em PDF...')).toBeTruthy()
     expect(getDocumentMock).not.toHaveBeenCalled()
   })
 
@@ -107,7 +107,7 @@ describe('PdfChartViewer caching and states', () => {
     )
 
     await waitFor(() => {
-      expect(screen.queryByText('Carregando carta PDF...')).toBeNull()
+      expect(screen.queryByText('Carregando carta em PDF...')).toBeNull()
     })
 
     // Mounting a second viewer for the same URL (e.g. Maximizar PDF) reuses cached bytes without refetching
@@ -168,7 +168,7 @@ describe('PdfChartViewer caching and states', () => {
     )
 
     expect(getSpy).not.toHaveBeenCalled()
-    expect(screen.getByText('Carregando carta PDF...')).toBeTruthy()
+    expect(screen.getByText('Carregando carta em PDF...')).toBeTruthy()
 
     rerender(
       <QueryClientProvider client={queryClient}>
@@ -186,7 +186,7 @@ describe('PdfChartViewer caching and states', () => {
 
     await waitFor(() => {
       expect(getSpy).toHaveBeenCalledTimes(1)
-      expect(screen.queryByText('Carregando carta PDF...')).toBeNull()
+      expect(screen.queryByText('Carregando carta em PDF...')).toBeNull()
     })
   })
 

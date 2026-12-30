@@ -302,20 +302,36 @@
   background-color: var(--bg-canvas);
   background-image:
     radial-gradient(640px 440px at 86% 24%, var(--backdrop-glow-cobalt), transparent 72%),
-    radial-gradient(520px 380px at 12% 10%, var(--backdrop-glow-emerald), transparent 70%),
-    linear-gradient(to right, var(--backdrop-grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--backdrop-grid-line) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 60px 60px, 60px 60px;
-  background-position: 0 0, 0 0, right bottom, right bottom;
+    radial-gradient(520px 380px at 12% 10%, var(--backdrop-glow-emerald), transparent 70%);
+  background-size: 100% 100%, 100% 100%;
+  background-position: 0 0, 0 0;
+
+  @media (min-width: 640px) {
+    background-image:
+      radial-gradient(640px 440px at 86% 24%, var(--backdrop-glow-cobalt), transparent 72%),
+      radial-gradient(520px 380px at 12% 10%, var(--backdrop-glow-emerald), transparent 70%),
+      linear-gradient(to right, var(--backdrop-grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--backdrop-grid-line) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 60px 60px, 60px 60px;
+    background-position: 0 0, 0 0, right bottom, right bottom;
+  }
 }
 
 @utility bg-avionics-backdrop-subtle {
   background-color: var(--bg-canvas);
   background-image:
     radial-gradient(620px 380px at 88% 8%, var(--backdrop-glow-cobalt-subtle), transparent 70%),
-    radial-gradient(480px 320px at 10% 6%, var(--backdrop-glow-emerald-subtle), transparent 68%),
-    linear-gradient(to right, var(--backdrop-grid-line-subtle) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--backdrop-grid-line-subtle) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 60px 60px, 60px 60px;
-  background-position: 0 0, 0 0, right bottom, right bottom;
+    radial-gradient(480px 320px at 10% 6%, var(--backdrop-glow-emerald-subtle), transparent 68%);
+  background-size: 100% 100%, 100% 100%;
+  background-position: 0 0, 0 0;
+
+  @media (min-width: 640px) {
+    background-image:
+      radial-gradient(620px 380px at 88% 8%, var(--backdrop-glow-cobalt-subtle), transparent 70%),
+      radial-gradient(480px 320px at 10% 6%, var(--backdrop-glow-emerald-subtle), transparent 68%),
+      linear-gradient(to right, var(--backdrop-grid-line-subtle) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--backdrop-grid-line-subtle) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 60px 60px, 60px 60px;
+    background-position: 0 0, 0 0, right bottom, right bottom;
+  }
 }

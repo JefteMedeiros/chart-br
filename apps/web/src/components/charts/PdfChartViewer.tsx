@@ -375,7 +375,7 @@ export function PdfChartViewer({
         {status === 'loading' ? (
           <div className="flex h-full min-h-72 w-full items-center justify-center">
             <span className="font-mono tabular-data text-xs font-semibold tracking-[0.5px] text-secondary">
-              Carregando carta PDF...
+              Carregando carta em PDF...
             </span>
           </div>
         ) : status === 'error' ? (
