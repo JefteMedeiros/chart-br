@@ -1,0 +1,146 @@
+/* Colors mirror the dark tokens in apps/web/src/index.css. */
+body {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    background-color: #111317;
+    color: #F2F1EC;
+    font-family: Inter;
+    font-weight: 500;
+    font-size: 14dp;
+}
+
+div, png {
+    display: block;
+}
+
+.strip {
+    display: flex;
+    flex: 0 0 3dp;
+}
+
+.green { flex: 58; background-color: #1EA855; }
+.gold { flex: 20; background-color: #FACC15; }
+.blue { flex: 22; background-color: #5B9BF5; }
+
+.header {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14dp 20dp;
+    background-color: #181B21;
+    border-bottom: 1dp #262B35;
+}
+
+.wordmark {
+    display: flex;
+}
+
+.tile {
+    position: relative;
+    width: 22dp;
+    height: 28dp;
+    margin-right: 3dp;
+    box-sizing: border-box;
+    border: 1dp #2D3340;
+    border-radius: 4dp;
+    background-color: #0E1015;
+}
+
+/* The line is shorter than the tile because Barlow sits low in its line box. */
+.letter {
+    position: relative;
+    font-family: Barlow Condensed SemiBold;
+    font-weight: 600;
+    font-size: 19dp;
+    line-height: 23dp;
+    text-align: center;
+}
+
+.word-end {
+    margin-right: 6dp;
+}
+
+.shine {
+    position: absolute;
+    top: 0dp;
+    left: 0dp;
+    width: 100%;
+    height: 50%;
+    border-radius: 3dp 3dp 0dp 0dp;
+    background-color: #1A1C21;
+}
+
+.seam {
+    position: absolute;
+    top: 50%;
+    left: 0dp;
+    width: 100%;
+    height: 1dp;
+    margin-top: -0.5dp;
+    background-color: #050608;
+}
+
+.badge {
+    padding: 5dp 10dp;
+    border-radius: 6dp;
+    background-color: #5B9BF524;
+    color: #5B9BF5;
+    font-weight: 600;
+    font-size: 12dp;
+}
+
+#stage {
+    display: flex;
+    flex: 1 1 0dp;
+    min-height: 0dp;
+    align-items: center;
+    justify-content: center;
+    margin: 12dp;
+}
+
+/* Sized and positioned from C++, which knows the page proportions. */
+#page {
+    position: relative;
+    flex: 0 0 auto;
+}
+
+#chart {
+    width: 100%;
+    height: 100%;
+}
+
+#aircraft {
+    position: absolute;
+    top: 0dp;
+    left: 0dp;
+    width: 36dp;
+    height: 36dp;
+    margin: -18dp 0dp 0dp -18dp;
+}
+
+.footer {
+    display: flex;
+    flex: 0 0 auto;
+    padding: 12dp 20dp;
+    background-color: #181B21;
+    border-top: 1dp #262B35;
+}
+
+.field {
+    flex: 1;
+}
+
+.label {
+    margin-bottom: 3dp;
+    color: #9CA3AF;
+    font-size: 12dp;
+}
+
+.value {
+    font-family: JetBrains Mono;
+    font-weight: 600;
+    font-size: 15dp;
+}

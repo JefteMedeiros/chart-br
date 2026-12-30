@@ -1,0 +1,32 @@
+<rml>
+<head>
+    <title>Chart BR</title>
+    <link type="text/rcss" href="chart.rcss"/>
+</head>
+<body data-model="aircraft">
+    <div class="strip"><div class="green"/><div class="gold"/><div class="blue"/></div>
+    <div class="header">
+        <div class="wordmark">
+            <div class="tile"><div class="shine"/><div class="letter">C</div><div class="seam"/></div>
+            <div class="tile"><div class="shine"/><div class="letter">H</div><div class="seam"/></div>
+            <div class="tile"><div class="shine"/><div class="letter">A</div><div class="seam"/></div>
+            <div class="tile"><div class="shine"/><div class="letter">R</div><div class="seam"/></div>
+            <div class="tile word-end"><div class="shine"/><div class="letter">T</div><div class="seam"/></div>
+            <div class="tile"><div class="shine"/><div class="letter">B</div><div class="seam"/></div>
+            <div class="tile"><div class="shine"/><div class="letter">R</div><div class="seam"/></div>
+        </div>
+        <div class="badge">Voo simulado</div>
+    </div>
+    <div id="stage">
+        <div id="page">
+            <png id="chart" src="assets/charts/SBGR_ADC.png"/>
+            <png id="aircraft" src="assets/icons/aircraft.png"/>
+        </div>
+    </div>
+    <div class="footer">
+        <div class="field"><div class="label">Latitude</div><div class="value">{{latitude}}</div></div>
+        <div class="field"><div class="label">Longitude</div><div class="value">{{longitude}}</div></div>
+        <div class="field"><div class="label">Proa verdadeira</div><div class="value">{{heading}}°</div></div>
+    </div>
+</body>
+</rml>
