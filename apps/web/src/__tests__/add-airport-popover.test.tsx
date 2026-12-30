@@ -2,7 +2,24 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AddAirportPopover } from '@/components/charts/AddAirportPopover'
-import { MAX_ADDITIONAL_AIRPORTS } from '@/components/charts/charts-workspace-helpers'
+import {
+  MAX_ADDITIONAL_AIRPORTS,
+  type FlightAirport,
+} from '@/components/charts/charts-workspace-helpers'
+
+const fullRoute: FlightAirport[] = [
+  { icao: 'SBGR', role: 'Origem' },
+  { icao: 'SBGL', role: 'Destino' },
+  { icao: 'SBRJ', role: 'Alternativo' },
+]
+
+function submitAirport(roleName: string, icao: string) {
+  fireEvent.click(screen.getByRole('radio', { name: roleName }))
+  fireEvent.input(screen.getByLabelText(/Código ICAO/i), {
+    target: { value: icao },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
+}
 
 describe('AddAirportPopover behaviors', () => {
   afterEach(() => {
@@ -15,7 +32,7 @@ describe('AddAirportPopover behaviors', () => {
 
     render(
       <AddAirportPopover
-        existingIcaos={new Set(['SBGR'])}
+        airports={[{ icao: 'SBGR', role: 'Origem' }]}
         hasDestination={false}
         hasAlternate={false}
         additionalCount={0}
@@ -38,8 +55,8 @@ describe('AddAirportPopover behaviors', () => {
     })
     expect(onAddAirport).not.toHaveBeenCalled()
 
-    // Select Destino and enter an ICAO already in the flight -> duplicate error
-    fireEvent.click(screen.getByRole('radio', { name: 'Destino' }))
+    // Select Adicional and enter an ICAO already in the flight -> duplicate error
+    fireEvent.click(screen.getByRole('radio', { name: 'Adicional' }))
     fireEvent.input(screen.getByLabelText(/Código ICAO/i), {
       target: { value: 'sbgr' },
     })
@@ -51,14 +68,79 @@ describe('AddAirportPopover behaviors', () => {
     expect(onAddAirport).not.toHaveBeenCalled()
 
     // Enter a new valid ICAO -> calls onAddAirport with normalized code and role
-    fireEvent.input(screen.getByLabelText(/Código ICAO/i), {
-      target: { value: 'sbkp' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
+    submitAirport('Destino', 'sbkp')
 
     await waitFor(() => {
       expect(onAddAirport).toHaveBeenCalledWith('SBKP', 'Destino')
     })
+  })
+
+  it('accepts a destination equal to the origin', async () => {
+    const onAddAirport = vi.fn()
+    render(
+      <AddAirportPopover
+        airports={fullRoute.slice(0, 1)}
+        hasDestination={false}
+        hasAlternate={false}
+        additionalCount={0}
+        onAddAirport={onAddAirport}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Adicionar aeródromo/i }))
+
+    submitAirport('Destino', 'sbgr')
+    await waitFor(() => {
+      expect(onAddAirport).toHaveBeenCalledWith('SBGR', 'Destino')
+    })
+  })
+
+  it('rejects an ALTN equal to the destination but accepts one equal to the origin', async () => {
+    const onAddAirport = vi.fn()
+    render(
+      <AddAirportPopover
+        airports={fullRoute.slice(0, 2)}
+        hasDestination={true}
+        hasAlternate={false}
+        additionalCount={0}
+        onAddAirport={onAddAirport}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Adicionar aeródromo/i }))
+
+    submitAirport('Alternativo (ALTN)', 'sbgl')
+    await waitFor(() => {
+      expect(
+        screen.getByText('O alternativo deve ser diferente do destino'),
+      ).toBeTruthy()
+    })
+    expect(onAddAirport).not.toHaveBeenCalled()
+
+    submitAirport('Alternativo (ALTN)', 'sbgr')
+    await waitFor(() => {
+      expect(onAddAirport).toHaveBeenCalledWith('SBGR', 'Alternativo')
+    })
+  })
+
+  it('rejects a destination equal to the existing ALTN', async () => {
+    const onAddAirport = vi.fn()
+    render(
+      <AddAirportPopover
+        airports={[fullRoute[0], fullRoute[2]]}
+        hasDestination={false}
+        hasAlternate={true}
+        additionalCount={0}
+        onAddAirport={onAddAirport}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Adicionar aeródromo/i }))
+
+    submitAirport('Destino', 'sbrj')
+    await waitFor(() => {
+      expect(
+        screen.getByText('O alternativo deve ser diferente do destino'),
+      ).toBeTruthy()
+    })
+    expect(onAddAirport).not.toHaveBeenCalled()
   })
 
   it('auto-selects the only remaining role and disables the trigger when all slots are full', async () => {
@@ -66,7 +148,7 @@ describe('AddAirportPopover behaviors', () => {
 
     const { rerender } = render(
       <AddAirportPopover
-        existingIcaos={new Set(['SBGR', 'SBGL', 'SBRJ'])}
+        airports={fullRoute}
         hasDestination={true}
         hasAlternate={true}
         additionalCount={0}
@@ -91,7 +173,11 @@ describe('AddAirportPopover behaviors', () => {
     // Once all slots (Destino, Alternativo, 2/2 Adicional) are filled, trigger is disabled
     rerender(
       <AddAirportPopover
-        existingIcaos={new Set(['SBGR', 'SBGL', 'SBRJ', 'SBKP', 'SBSP'])}
+        airports={[
+          ...fullRoute,
+          { icao: 'SBKP', role: 'Adicional' },
+          { icao: 'SBSP', role: 'Adicional' },
+        ]}
         hasDestination={true}
         hasAlternate={true}
         additionalCount={MAX_ADDITIONAL_AIRPORTS}

@@ -31,7 +31,41 @@ export const ROLE_SORT_ORDER: Record<AirportRole, number> = {
   Adicional: 3,
 }
 
+export const ALTERNATE_MATCHES_DESTINATION_MESSAGE =
+  'O alternativo deve ser diferente do destino'
+
 const VALID_ROLES = new Set<string>(AIRPORT_ROLES)
+
+/** Identifies a flight slot: Origem may repeat as Destino or Alternativo. */
+export function getAirportKey(airport: FlightAirport): string {
+  return `${airport.icao}:${airport.role ?? ''}`
+}
+
+function canShareIcao(
+  first: AirportRole | undefined,
+  second: AirportRole | undefined,
+): boolean {
+  const isRouteEnd = (role: AirportRole | undefined) =>
+    role === 'Destino' || role === 'Alternativo'
+  return (
+    (first === 'Origem' && isRouteEnd(second)) ||
+    (isRouteEnd(first) && second === 'Origem')
+  )
+}
+
+/**
+ * Finds the airport that prevents `icao` from joining the flight as `role`.
+ * Only the origin can repeat, as Destino (local flight) or Alternativo (return).
+ */
+export function findIcaoConflict(
+  airports: readonly FlightAirport[],
+  icao: string,
+  role: AirportRole,
+): FlightAirport | undefined {
+  return airports.find(
+    (airport) => airport.icao === icao && !canShareIcao(airport.role, role),
+  )
+}
 
 let memoryFallback: FlightAirport[] | null = null
 
@@ -53,7 +87,6 @@ function isAirportRole(value: unknown): value is AirportRole {
 export function normalizeFlightAirports(
   entries: readonly unknown[],
 ): FlightAirport[] {
-  const seen = new Set<string>()
   const valid: FlightAirport[] = []
   let hasOrigin = false
   let hasDestination = false
@@ -73,7 +106,7 @@ export function normalizeFlightAirports(
     }
 
     const icao = rawIcao.trim().toUpperCase()
-    if (!ICAO_REGEX.test(icao) || seen.has(icao)) {
+    if (!ICAO_REGEX.test(icao) || findIcaoConflict(valid, icao, rawRole)) {
       continue
     }
 
@@ -91,7 +124,6 @@ export function normalizeFlightAirports(
       additionalCount += 1
     }
 
-    seen.add(icao)
     valid.push({ icao, role: rawRole })
   }
 

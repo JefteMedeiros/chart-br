@@ -63,6 +63,7 @@ interface FlightRouteFormProps {
   onSubmit: FormEventHandler<HTMLFormElement>
   onClear: () => void
   onFieldFocus: (field: RouteField) => void
+  onFieldChange: (field: RouteField) => void
 }
 
 export function FlightRouteForm({
@@ -73,6 +74,7 @@ export function FlightRouteForm({
   onSubmit,
   onClear,
   onFieldFocus,
+  onFieldChange,
 }: FlightRouteFormProps) {
   return (
     <section
@@ -129,7 +131,9 @@ export function FlightRouteForm({
                     aria-invalid={Boolean(error)}
                     aria-describedby={error ? field.errorId : undefined}
                     onFocus={() => onFieldFocus(field.name)}
-                    {...register(field.name)}
+                    {...register(field.name, {
+                      onChange: () => onFieldChange(field.name),
+                    })}
                     className="h-11 py-2.5 pr-2.5 pl-8 font-mono tabular-data text-base leading-5 font-semibold tracking-[0.06em] uppercase placeholder:text-xs placeholder:tracking-[0.03em] sm:h-auto sm:py-3 sm:pr-3 sm:pl-9 sm:text-[13px] sm:leading-[18px] sm:tracking-[0.5px] sm:placeholder:text-[13px] sm:placeholder:tracking-[0.5px]"
                   />
                 </div>

@@ -2,7 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
 import { ChartsWorkspaceContext } from '@/components/charts/charts-workspace-context'
 import {
+  findIcaoConflict,
   formatAirportSubtitle,
+  getAirportKey,
   getApiErrorMessage,
   ICAO_REGEX,
   mapChartsByType,
@@ -32,8 +34,8 @@ export function ChartsWorkspaceProvider({
   children,
 }: ChartsWorkspaceProviderProps) {
   const [airports, setAirports] = useState<FlightAirport[]>(readFlightAirports)
-  const [activeTab, setActiveTab] = useState<string>(
-    () => airports[0]?.icao ?? '',
+  const [activeTab, setActiveTab] = useState<string>(() =>
+    airports[0] ? getAirportKey(airports[0]) : '',
   )
   const [pinnedCharts, setPinnedCharts] = useState<ChartItem[]>([])
 
@@ -48,7 +50,8 @@ export function ChartsWorkspaceProvider({
 
   const isBinderView = activeTab === 'BINDER'
   const activeAirport =
-    airports.find((airport) => airport.icao === activeTab) ?? airports[0]
+    airports.find((airport) => getAirportKey(airport) === activeTab) ??
+    airports[0]
   const activeIcao = isBinderView ? '' : (activeAirport?.icao ?? '')
 
   const chartsQuery = useQuery(chartsQueryOptions(activeIcao, speciesFilter))
@@ -120,7 +123,6 @@ export function ChartsWorkspaceProvider({
     filteredCharts[0] ??
     null
 
-  const existingIcaos = new Set(airports.map((airport) => airport.icao))
   const hasDestination = airports.some((airport) => airport.role === 'Destino')
   const hasAlternate = airports.some((airport) => airport.role === 'Alternativo')
   const additionalCount = airports.filter(
@@ -145,7 +147,7 @@ export function ChartsWorkspaceProvider({
 
   const addAirport = (icao: string, role: AddableAirportRole) => {
     const code = icao.trim().toUpperCase()
-    if (!ICAO_REGEX.test(code) || existingIcaos.has(code)) {
+    if (!ICAO_REGEX.test(code) || findIcaoConflict(airports, code, role)) {
       return
     }
     if (role === 'Destino' && hasDestination) {
@@ -159,7 +161,7 @@ export function ChartsWorkspaceProvider({
     }
 
     setAirports((current) => {
-      if (current.some((airport) => airport.icao === code)) {
+      if (findIcaoConflict(current, code, role)) {
         return current
       }
       if (
@@ -189,29 +191,36 @@ export function ChartsWorkspaceProvider({
           (b.role ? ROLE_SORT_ORDER[b.role] : 99),
       )
     })
-    setActiveTab(code)
+    setActiveTab(getAirportKey({ icao: code, role }))
     setSelectedTipo('ALL')
     setIsMobileViewerOpen(false)
   }
 
-  const removeAirport = (icao: string) => {
-    const target = airports.find((airport) => airport.icao === icao)
+  const removeAirport = (airportKey: string) => {
+    const targetIndex = airports.findIndex(
+      (airport) => getAirportKey(airport) === airportKey,
+    )
+    const target = airports[targetIndex]
     if (!target || target.role === 'Origem') {
       return
     }
 
-    const targetIndex = airports.findIndex((airport) => airport.icao === icao)
-    const remaining = airports.filter((airport) => airport.icao !== icao)
+    const remaining = airports.filter((_, index) => index !== targetIndex)
 
     setAirports(remaining)
-    setPinnedCharts((current) =>
-      current.filter((chart) => chart.icaoCode !== icao),
-    )
+    // Keep the pins while the same ICAO is still in the flight under another role
+    if (!remaining.some((airport) => airport.icao === target.icao)) {
+      setPinnedCharts((current) =>
+        current.filter((chart) => chart.icaoCode !== target.icao),
+      )
+    }
 
-    if (activeTab === icao) {
+    if (activeTab === airportKey) {
       const fallbackAirport =
         remaining[Math.max(0, targetIndex - 1)] ?? remaining[0]
-      setActiveTab(fallbackAirport?.icao ?? 'BINDER')
+      setActiveTab(
+        fallbackAirport ? getAirportKey(fallbackAirport) : 'BINDER',
+      )
       setSelectedTipo('ALL')
       setIsMobileViewerOpen(false)
     }
@@ -277,7 +286,6 @@ export function ChartsWorkspaceProvider({
         activeTab,
         activeAirport,
         isBinderView,
-        existingIcaos,
         hasDestination,
         hasAlternate,
         additionalCount,

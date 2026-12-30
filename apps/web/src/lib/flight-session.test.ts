@@ -51,7 +51,7 @@ describe('flight-session', () => {
     expect(readFlightAirports()).toEqual([])
   })
 
-  it('builds normalized, deduplicated flight airports from route input without mock fallbacks', () => {
+  it('builds normalized flight airports from route input, keeping a destination equal to the origin', () => {
     expect(
       buildFlightAirports({
         origin: ' sbgr ',
@@ -72,10 +72,36 @@ describe('flight-session', () => {
       }),
     ).toEqual([
       { icao: 'SBGR', role: 'Origem' },
+      { icao: 'SBGR', role: 'Destino' },
       { icao: 'SBKP', role: 'Alternativo' },
     ])
 
     expect(buildFlightAirports({})).toEqual([])
+  })
+
+  it('allows the alternate to repeat the origin but never the destination', () => {
+    expect(
+      buildFlightAirports({
+        origin: 'SBGR',
+        destination: 'SBGL',
+        alternate: 'SBGR',
+      }),
+    ).toEqual([
+      { icao: 'SBGR', role: 'Origem' },
+      { icao: 'SBGL', role: 'Destino' },
+      { icao: 'SBGR', role: 'Alternativo' },
+    ])
+
+    expect(
+      buildFlightAirports({
+        origin: 'SBGR',
+        destination: 'SBGL',
+        alternate: 'SBGL',
+      }),
+    ).toEqual([
+      { icao: 'SBGR', role: 'Origem' },
+      { icao: 'SBGL', role: 'Destino' },
+    ])
   })
 
   it('persists all airport roles including Adicional in sessionStorage and sorts by role order', () => {

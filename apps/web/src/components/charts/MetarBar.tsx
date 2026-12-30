@@ -24,7 +24,17 @@ function formatLastUpdated(timestamp: number): string {
 }
 
 export function MetarBar() {
-  const { isBinderView, airports, activeAirport } = useChartsWorkspace()
+  const {
+    isBinderView,
+    airports: flightAirports,
+    activeAirport,
+  } = useChartsWorkspace()
+  // METAR is per ICAO, so slots repeating the origin share one entry
+  const airports = flightAirports.filter(
+    (airport, index) =>
+      flightAirports.findIndex((other) => other.icao === airport.icao) ===
+      index,
+  )
   const [selectedBinderMetar, setSelectedBinderMetar] = useState<string>(
     () => airports[0]?.icao ?? '',
   )

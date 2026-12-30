@@ -291,6 +291,85 @@ describe('HomeRoute behaviors', () => {
     expect(getSpy).not.toHaveBeenCalled()
   })
 
+  it('blocks an alternate equal to the destination and clears the error when the destination changes', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: {} })
+    renderHome()
+
+    fireEvent.input(screen.getByLabelText(/DEST · Opcional/i), {
+      target: { value: 'sbgl' },
+    })
+    fireEvent.input(screen.getByLabelText(/ALTN · Opcional/i), {
+      target: { value: 'SBGL' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar cartas' }))
+
+    // Reported together with the missing origin
+    await waitFor(() => {
+      expect(
+        screen.getByText('Informe o ICAO de origem (4 letras)'),
+      ).toBeTruthy()
+      expect(
+        screen.getByText('O alternativo deve ser diferente do destino'),
+      ).toBeTruthy()
+    })
+    expect(navigateMock).not.toHaveBeenCalled()
+
+    fireEvent.input(screen.getByLabelText(/DEST · Opcional/i), {
+      target: { value: 'SBRJ' },
+    })
+    await waitFor(() => {
+      expect(
+        screen.queryByText('O alternativo deve ser diferente do destino'),
+      ).toBeNull()
+    })
+  })
+
+  it('keeps a destination equal to the origin instead of dropping it', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: {} })
+    renderHome()
+
+    fireEvent.input(screen.getByLabelText(/DEP · Origem/i), {
+      target: { value: 'SBGR' },
+    })
+    fireEvent.input(screen.getByLabelText(/DEST · Opcional/i), {
+      target: { value: 'sbgr' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar cartas' }))
+
+    await waitFor(() => {
+      expect(navigateMock).toHaveBeenCalledWith({ to: '/charts' })
+    })
+    expect(readFlightAirports()).toEqual([
+      { icao: 'SBGR', role: 'Origem' },
+      { icao: 'SBGR', role: 'Destino' },
+    ])
+  })
+
+  it('accepts an alternate equal to the origin', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: {} })
+    renderHome()
+
+    fireEvent.input(screen.getByLabelText(/DEP · Origem/i), {
+      target: { value: 'SBGR' },
+    })
+    fireEvent.input(screen.getByLabelText(/DEST · Opcional/i), {
+      target: { value: 'SBGL' },
+    })
+    fireEvent.input(screen.getByLabelText(/ALTN · Opcional/i), {
+      target: { value: 'sbgr' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar cartas' }))
+
+    await waitFor(() => {
+      expect(navigateMock).toHaveBeenCalledWith({ to: '/charts' })
+    })
+    expect(readFlightAirports()).toEqual([
+      { icao: 'SBGR', role: 'Origem' },
+      { icao: 'SBGL', role: 'Destino' },
+      { icao: 'SBGR', role: 'Alternativo' },
+    ])
+  })
+
   it('fills the next empty field when origin was manually typed before clicking a recent chip', () => {
     addRecentAirports([{ icao: 'SBGL', name: 'Galeão' }])
     renderHome()

@@ -2,6 +2,7 @@ import { BookmarkCheck02Icon, Cancel01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { AddAirportPopover } from '@/components/charts/AddAirportPopover'
 import { useChartsWorkspace } from '@/components/charts/charts-workspace-context'
+import { getAirportKey } from '@/components/charts/charts-workspace-helpers'
 import { HorizontalScrollFade } from '@/components/charts/HorizontalScrollFade'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -19,7 +20,6 @@ export function FlightAirportTabs() {
     isChartsLoading,
     pinnedCount,
     totalCountBadgeText,
-    existingIcaos,
     hasDestination,
     hasAlternate,
     additionalCount,
@@ -33,7 +33,7 @@ export function FlightAirportTabs() {
       <div className="flex items-center justify-between gap-2 border-b border-subtle pb-2 sm:items-start">
         <HorizontalScrollFade
           fadeFrom="canvas"
-          contentKey={`${airports.map((a) => a.icao).join(',')}:${pinnedCount}`}
+          contentKey={`${airports.map(getAirportKey).join(',')}:${pinnedCount}`}
           role="tablist"
           aria-label="Aeródromos do voo"
           className="flex-1"
@@ -63,18 +63,19 @@ export function FlightAirportTabs() {
           </Button>
 
           {airports.map((airport) => {
-            const isActive = activeTab === airport.icao
+            const airportKey = getAirportKey(airport)
+            const isActive = activeTab === airportKey
             const canRemove = airport.role !== 'Origem'
 
             if (!canRemove) {
               return (
                 <Button
-                  key={airport.icao}
+                  key={airportKey}
                   role="tab"
                   size="xs"
                   variant={isActive ? 'default' : 'outline'}
                   aria-selected={isActive}
-                  onClick={() => selectTab(airport.icao)}
+                  onClick={() => selectTab(airportKey)}
                   className={cn(
                     'min-h-8 shrink-0 font-mono tabular-data font-semibold tracking-[0.65px] sm:min-h-0',
                     !isActive && 'border-subtle hover:border-strong',
@@ -88,7 +89,7 @@ export function FlightAirportTabs() {
 
             return (
               <div
-                key={airport.icao}
+                key={airportKey}
                 className={cn(
                   'inline-flex min-h-8 shrink-0 items-center rounded-sm border transition-colors sm:min-h-0',
                   isActive
@@ -100,7 +101,7 @@ export function FlightAirportTabs() {
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  onClick={() => selectTab(airport.icao)}
+                  onClick={() => selectTab(airportKey)}
                   className="cursor-pointer rounded-l-sm py-1.5 pr-1.5 pl-2 font-mono tabular-data text-xs leading-4 font-semibold tracking-[0.65px] focus-visible:outline-none focus-visible:shadow-focus-ring sm:py-1"
                 >
                   {airport.icao}
@@ -109,7 +110,7 @@ export function FlightAirportTabs() {
                 <Button
                   variant="ghost"
                   size="icon-xs"
-                  onClick={() => removeAirport(airport.icao)}
+                  onClick={() => removeAirport(airportKey)}
                   aria-label={`Remover ${airport.icao}${airport.role ? ` (${airport.role})` : ''}`}
                   title={`Remover ${airport.icao}`}
                   className={cn(
@@ -133,7 +134,7 @@ export function FlightAirportTabs() {
 
         <div className="flex shrink-0 items-center gap-1 border-l border-subtle pl-2 sm:border-l-0 sm:pl-0">
           <AddAirportPopover
-            existingIcaos={existingIcaos}
+            airports={airports}
             hasDestination={hasDestination}
             hasAlternate={hasAlternate}
             additionalCount={additionalCount}

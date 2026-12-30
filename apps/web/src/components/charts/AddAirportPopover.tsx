@@ -22,8 +22,11 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import {
+  ALTERNATE_MATCHES_DESTINATION_MESSAGE,
+  findIcaoConflict,
   MAX_ADDITIONAL_AIRPORTS,
   type AddableAirportRole,
+  type FlightAirport,
 } from '@/components/charts/charts-workspace-helpers'
 import { cn } from '@/lib/utils'
 
@@ -73,7 +76,7 @@ const ROLE_OPTIONS: ReadonlyArray<RoleOption> = [
 ]
 
 interface AddAirportPopoverProps {
-  existingIcaos: ReadonlySet<string>
+  airports: ReadonlyArray<FlightAirport>
   hasDestination: boolean
   hasAlternate: boolean
   additionalCount: number
@@ -81,7 +84,7 @@ interface AddAirportPopoverProps {
 }
 
 export function AddAirportPopover({
-  existingIcaos,
+  airports,
   hasDestination,
   hasAlternate,
   additionalCount,
@@ -168,9 +171,15 @@ export function AddAirportPopover({
     }
 
     const code = data.icao.trim().toUpperCase()
-    if (existingIcaos.has(code)) {
+    const conflict = findIcaoConflict(airports, code, role)
+    if (conflict) {
+      const isAlternateDestinationClash =
+        (role === 'Alternativo' && conflict.role === 'Destino') ||
+        (role === 'Destino' && conflict.role === 'Alternativo')
       setError('icao', {
-        message: `${code} já está neste voo`,
+        message: isAlternateDestinationClash
+          ? ALTERNATE_MATCHES_DESTINATION_MESSAGE
+          : `${code} já está neste voo`,
       })
       return
     }

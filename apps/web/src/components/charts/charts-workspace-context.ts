@@ -12,7 +12,6 @@ export interface ChartsWorkspaceContextValue {
   activeTab: string
   activeAirport: FlightAirport | undefined
   isBinderView: boolean
-  existingIcaos: ReadonlySet<string>
   hasDestination: boolean
   hasAlternate: boolean
   additionalCount: number
@@ -36,7 +35,7 @@ export interface ChartsWorkspaceContextValue {
   isMobileViewerOpen: boolean
   selectTab: (tab: string) => void
   addAirport: (icao: string, role: AddableAirportRole) => void
-  removeAirport: (icao: string) => void
+  removeAirport: (airportKey: string) => void
   togglePin: (chartId: string) => void
   selectChart: (chart: ChartItem) => void
   closeMobileViewer: () => void

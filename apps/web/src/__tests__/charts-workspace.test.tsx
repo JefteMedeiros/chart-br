@@ -546,6 +546,64 @@ describe('ChartsWorkspace behaviors', () => {
     ])
   })
 
+  it('treats an ALTN equal to the origin as its own tab and keeps shared pins when it is removed', async () => {
+    vi.spyOn(apiClient, 'get').mockImplementation(async (url) =>
+      url === '/charts'
+        ? { data: makeChartsResponse('SBGR', 1) }
+        : { data: makeRotaerResponse('SBGR', 'Guarulhos', 'São Paulo', 'SP') },
+    )
+
+    renderCharts({ origin: 'SBGR', destination: 'SBGL', alternate: 'SBGR' })
+
+    const originTab = screen.getByRole('tab', { name: 'SBGR · Origem' })
+    const alternateTab = screen.getByRole('tab', { name: 'SBGR · Alternativo' })
+    expect(originTab.getAttribute('aria-selected')).toBe('true')
+    expect(alternateTab.getAttribute('aria-selected')).toBe('false')
+
+    fireEvent.click(alternateTab)
+    expect(originTab.getAttribute('aria-selected')).toBe('false')
+    expect(alternateTab.getAttribute('aria-selected')).toBe('true')
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Guarulhos · São Paulo/SP · Alternativo'),
+      ).toBeTruthy()
+    })
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Fixar AERODROME CHART — SBGR na Pasta de Voo',
+      }),
+    )
+
+    // METAR is per ICAO, so the flight folder lists SBGR only once
+    fireEvent.click(screen.getByRole('tab', { name: /Pasta de Voo \(1\)/i }))
+    expect(screen.getAllByRole('tab', { name: 'SBGR' })).toHaveLength(1)
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Remover SBGR (Alternativo)' }),
+    )
+    expect(screen.getByRole('tab', { name: 'SBGR · Origem' })).toBeTruthy()
+    expect(screen.queryByRole('tab', { name: 'SBGR · Alternativo' })).toBeNull()
+    expect(screen.getByRole('tab', { name: /Pasta de Voo \(1\)/i })).toBeTruthy()
+  })
+
+  it('shows separate Origem and Destino tabs when both are the same aerodrome', () => {
+    vi.spyOn(apiClient, 'get').mockImplementation(
+      () => new Promise(() => undefined),
+    )
+    renderCharts({ origin: 'SBGR', destination: 'SBGR', alternate: 'SBKP' })
+
+    const destinationTab = screen.getByRole('tab', { name: 'SBGR · Destino' })
+    fireEvent.click(destinationTab)
+    expect(destinationTab.getAttribute('aria-selected')).toBe('true')
+    expect(
+      screen
+        .getByRole('tab', { name: 'SBGR · Origem' })
+        .getAttribute('aria-selected'),
+    ).toBe('false')
+    expect(screen.getByRole('tab', { name: 'SBKP · Alternativo' })).toBeTruthy()
+  })
+
   it('persists added Alternativo and Adicional airports across workspace remounts (page reload)', async () => {
     vi.spyOn(apiClient, 'get').mockImplementation(async (url, config) => {
       const icao =

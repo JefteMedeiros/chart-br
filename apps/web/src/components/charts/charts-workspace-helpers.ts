@@ -9,6 +9,9 @@ import type {
 import type { AirportRole } from '@/lib/flight-session'
 
 export {
+  ALTERNATE_MATCHES_DESTINATION_MESSAGE,
+  findIcaoConflict,
+  getAirportKey,
   ICAO_REGEX,
   MAX_ADDITIONAL_AIRPORTS,
   ROLE_SORT_ORDER,

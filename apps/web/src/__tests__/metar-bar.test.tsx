@@ -27,10 +27,9 @@ function createWorkspaceContextValue(
   const defaultAirports: FlightAirport[] = [{ icao: 'SBGR', role: 'Origem' }]
   return {
     airports: defaultAirports,
-    activeTab: 'SBGR',
+    activeTab: 'SBGR:Origem',
     activeAirport: defaultAirports[0],
     isBinderView: false,
-    existingIcaos: new Set(defaultAirports.map((a) => a.icao)),
     hasDestination: false,
     hasAlternate: false,
     additionalCount: 0,

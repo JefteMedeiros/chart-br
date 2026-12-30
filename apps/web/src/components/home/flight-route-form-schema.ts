@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ALTERNATE_MATCHES_DESTINATION_MESSAGE } from '@/lib/flight-session'
 
 export const ROUTE_FIELDS = ['origin', 'destination', 'alternate'] as const
 export type RouteField = (typeof ROUTE_FIELDS)[number]
@@ -14,15 +15,26 @@ const optionalIcaoField = z
     'Código ICAO inválido (4 letras)',
   )
 
-export const flightRouteSchema = z.object({
-  origin: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(ICAO_REGEX, 'Informe o ICAO de origem (4 letras)'),
-  destination: optionalIcaoField,
-  alternate: optionalIcaoField,
-})
+export const flightRouteSchema = z
+  .object({
+    origin: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(ICAO_REGEX, 'Informe o ICAO de origem (4 letras)'),
+    destination: optionalIcaoField,
+    alternate: optionalIcaoField,
+  })
+  .refine(
+    ({ destination, alternate }) =>
+      !ICAO_REGEX.test(alternate) || alternate !== destination,
+    {
+      path: ['alternate'],
+      message: ALTERNATE_MATCHES_DESTINATION_MESSAGE,
+      // Report it together with the field errors instead of after they are fixed
+      when: () => true,
+    },
+  )
 
 export type FlightRouteFormValues = z.infer<typeof flightRouteSchema>
 

@@ -43,6 +43,7 @@ export function HomePage() {
     reset,
     setFocus,
     setValue,
+    trigger,
     formState: { errors },
   } = useForm<FlightRouteFormValues>({
     resolver: zodResolver(flightRouteSchema),
@@ -83,6 +84,13 @@ export function HomePage() {
     })
   }
 
+  // The ALTN ≠ DEST error lives on ALTN, so editing either field must refresh it
+  const handleFieldChange = (field: RouteField) => {
+    if (field !== 'origin' && errors.alternate) {
+      void trigger('alternate')
+    }
+  }
+
   const handleClear = () => {
     reset(
       {
@@ -111,6 +119,7 @@ export function HomePage() {
       shouldValidate: true,
       shouldDirty: true,
     })
+    handleFieldChange(targetField)
     setActiveField(nextActiveField)
 
     const isTouchPointer =
@@ -155,6 +164,7 @@ export function HomePage() {
           onSubmit={handleSubmit(onSubmit)}
           onClear={handleClear}
           onFieldFocus={setActiveField}
+          onFieldChange={handleFieldChange}
         />
 
         <RecentAirportsSection
