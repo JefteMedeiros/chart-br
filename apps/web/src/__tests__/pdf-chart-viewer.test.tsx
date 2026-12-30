@@ -190,6 +190,30 @@ describe('PdfChartViewer caching and states', () => {
     })
   })
 
+  it('centers the chart with auto margins so its left edge stays reachable when zoomed', () => {
+    vi.spyOn(apiClient, 'get').mockImplementation(
+      () => new Promise(() => undefined),
+    )
+    render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <PdfChartViewer
+          url="/charts/view/chart-1"
+          title="SBGR ADC"
+          rotation={0}
+          onRotateLeft={vi.fn()}
+          onRotateRight={vi.fn()}
+          onResetRotation={vi.fn()}
+        />
+      </QueryClientProvider>,
+    )
+
+    // justify-center would push the overflow to negative, unscrollable offsets
+    const canvas = screen.getByLabelText('SBGR ADC')
+    expect(canvas.className).toContain('mx-auto')
+    expect(canvas.parentElement?.className).toContain('overflow-auto')
+    expect(canvas.parentElement?.className).not.toContain('justify-center')
+  })
+
   it('renders error copy when fetching the PDF fails', async () => {
     vi.spyOn(apiClient, 'get').mockRejectedValue(new Error('PDF unavailable'))
 

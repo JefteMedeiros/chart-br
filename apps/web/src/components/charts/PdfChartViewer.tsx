@@ -370,7 +370,7 @@ export function PdfChartViewer({
       {/* Scrollable Canvas Stage */}
       <div
         ref={stageRef}
-        className="relative flex flex-1 items-start justify-center overflow-auto p-2 sm:p-3"
+        className="relative flex flex-1 items-start overflow-auto p-2 sm:p-3"
       >
         {status === 'loading' ? (
           <div className="flex h-full min-h-72 w-full items-center justify-center">
@@ -390,7 +390,8 @@ export function PdfChartViewer({
           ref={canvasRef}
           aria-label={title}
           className={cn(
-            'block rounded-sm shadow-card',
+            // Auto margins (not justify-center) keep the left edge scrollable when zoomed
+            'mx-auto block shrink-0 rounded-sm shadow-card',
             status === 'ready' ? 'opacity-100' : 'hidden',
           )}
         />
