@@ -604,6 +604,23 @@ describe('ChartsWorkspace behaviors', () => {
     expect(screen.getByRole('tab', { name: 'SBKP · Alternativo' })).toBeTruthy()
   })
 
+  it('resets the chart list scroll position when a filter changes', async () => {
+    vi.spyOn(apiClient, 'get').mockImplementation(async (url) =>
+      url === '/charts'
+        ? { data: makeChartsResponse('SBGR', 1) }
+        : { data: makeRotaerResponse('SBGR', 'Guarulhos', 'São Paulo', 'SP') },
+    )
+    renderCharts({ origin: 'SBGR' })
+
+    const row = await screen.findByRole('button', {
+      name: /^AERODROME CHART — SBGR/i,
+    })
+    const list = row.closest('.overflow-y-auto') as HTMLElement
+    list.scrollTop = 120
+    fireEvent.click(screen.getByRole('tab', { name: 'ADC (1)' }))
+    expect(list.scrollTop).toBe(0)
+  })
+
   it('persists added Alternativo and Adicional airports across workspace remounts (page reload)', async () => {
     vi.spyOn(apiClient, 'get').mockImplementation(async (url, config) => {
       const icao =

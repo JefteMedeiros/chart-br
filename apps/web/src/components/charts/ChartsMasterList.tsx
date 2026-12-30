@@ -4,6 +4,7 @@ import {
   BookmarkCheck02Icon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
+import { useEffect, useRef } from 'react'
 import { useChartsWorkspace } from '@/components/charts/charts-workspace-context'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -12,6 +13,10 @@ import { cn } from '@/lib/utils'
 
 export function ChartsMasterList() {
   const {
+    activeTab,
+    nameFilter,
+    speciesFilter,
+    effectiveSelectedTipo,
     filteredCharts: charts,
     effectiveSelectedChart,
     pinnedIds,
@@ -20,13 +25,21 @@ export function ChartsMasterList() {
     selectChart,
     togglePin,
   } = useChartsWorkspace()
+  const listRef = useRef<HTMLDivElement>(null)
+
+  // Start from the top whenever the aerodrome or a filter changes the list
+  useEffect(() => {
+    if (listRef.current) {
+      listRef.current.scrollTop = 0
+    }
+  }, [activeTab, nameFilter, speciesFilter, effectiveSelectedTipo])
 
   const selectedChartId = effectiveSelectedChart?.id ?? null
   const visibleCountLabel = `${charts.length} ${charts.length === 1 ? 'exibida' : 'exibidas'}`
 
   return (
-    <div className="col-span-12 overflow-hidden rounded-lg border border-subtle bg-surface shadow-card transition-colors lg:col-span-5">
-      <div className="flex items-center justify-between border-b border-subtle bg-surface-subtle px-3.5 py-2 sm:px-4">
+    <div className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-subtle bg-surface shadow-card transition-colors lg:col-span-5">
+      <div className="flex shrink-0 items-center justify-between border-b border-subtle bg-surface-subtle px-3.5 py-2 sm:px-4">
         <span className="text-xs leading-4 font-medium tracking-wider text-secondary uppercase">
           Cartas
         </span>
@@ -35,7 +48,10 @@ export function ChartsMasterList() {
         </span>
       </div>
 
-      <div className="divide-y divide-subtle lg:max-h-[540px] lg:overflow-y-auto">
+      <div
+        ref={listRef}
+        className="min-h-0 divide-y divide-subtle overflow-y-auto overscroll-contain lg:max-h-[540px] lg:overscroll-auto"
+      >
         {charts.length === 0 ? (
           <div className="p-6 text-center text-[13px] leading-[18px] font-medium text-secondary">
             {isBinderView

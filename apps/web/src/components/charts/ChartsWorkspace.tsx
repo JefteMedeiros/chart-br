@@ -21,12 +21,13 @@ function ChartsWorkspaceShell() {
   const {
     effectiveViewState,
     chartsErrorMessage,
+    isDesktop,
     clearFilters,
     retry,
   } = useChartsWorkspace()
 
   return (
-    <div className="bg-avionics-backdrop-subtle relative flex min-h-dvh flex-col">
+    <div className="bg-avionics-backdrop-subtle relative flex h-dvh flex-col lg:h-auto lg:min-h-dvh">
       <AvionicsBackdropCompass variant="subtle" />
       <AppHeader
         maxWidth="6xl"
@@ -47,7 +48,9 @@ function ChartsWorkspaceShell() {
         }
       />
 
-      <main className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col gap-3 px-4 py-4 sm:gap-4 sm:px-8 sm:py-6">
+      {/* Below lg the page is locked to the viewport and only the chart list
+          scrolls; main scrolls as a fallback when the list hits its min height. */}
+      <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-3 overflow-y-auto px-4 py-4 *:shrink-0 sm:gap-4 sm:px-8 sm:py-6 lg:overflow-visible">
         <section
           aria-label="Aeródromos do voo e pasta de voo"
           className="flex flex-col gap-2.5 sm:gap-2"
@@ -61,7 +64,7 @@ function ChartsWorkspaceShell() {
         {effectiveViewState === 'results' ? (
           <section
             aria-label="Lista de cartas e pré-visualização"
-            className="grid grid-cols-12 items-start gap-4"
+            className="flex min-h-64 flex-1 flex-col lg:grid lg:min-h-0 lg:flex-none lg:grid-cols-12 lg:items-start lg:gap-4"
           >
             <ChartsMasterList />
             <ChartDetailPane />
@@ -75,7 +78,8 @@ function ChartsWorkspaceShell() {
         )}
       </main>
 
-      <AppFooter maxWidth="6xl" />
+      {/* Mobile gives this space to the chart list; the home page keeps the footer */}
+      {isDesktop ? <AppFooter maxWidth="6xl" /> : null}
     </div>
   )
 }
